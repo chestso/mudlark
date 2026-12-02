@@ -12,6 +12,11 @@
 #include <unistd.h>
 #endif
 
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <stdint.h>
+#endif
+
 /* Convert Unix path to platform-native path (in-place).
  * On Windows: converts / to \
  * On Unix: no-op
@@ -178,6 +183,27 @@ char *path_get_exe_directory(void)
     }
 
     return strdup(path);
+#elif defined(__APPLE__)
+    /* macOS: ask dyld for the executable's path. There is no /proc here,
+     * and the cwd fallback below would name the wrong directory. */
+    char path[TELNET_MAX_PATH];
+    uint32_t size = sizeof(path);
+    if (_NSGetExecutablePath(path, &size) != 0) {
+        return NULL;
+    }
+    /* The path dyld reports can still carry symlinks or relative parts;
+     * resolve them so the directory matches the real one. */
+    char resolved[TELNET_MAX_PATH];
+    if (realpath(path, resolved) == NULL) {
+        return NULL;
+    }
+
+    char *last_sep = strrchr(resolved, '/');
+    if (last_sep) {
+        last_sep[1] = '\0'; /* Keep trailing separator */
+    }
+
+    return strdup(resolved);
 #else
     /* Linux: read /proc/self/exe symlink */
     char path[TELNET_MAX_PATH];

@@ -535,6 +535,21 @@ static int load_lisp_system_file(const char *filename, Environment *env)
     const char *search_paths[16];
     int path_count = 0;
 
+    /* The portable launchers point MUDLARK_HOME at the bundled data
+     * directory (share/mudlark). It wins over every relative guess, so the
+     * client loads the same Lisp wherever the user's cwd happens to be. */
+    static char home_lisp_path[TELNET_MAX_PATH];
+    static char home_contrib_path[TELNET_MAX_PATH];
+    const char *home = getenv("MUDLARK_HOME");
+    if (home && home[0] != '\0') {
+        snprintf(home_lisp_path, sizeof(home_lisp_path), "%s/lisp/%s", home,
+                 filename);
+        search_paths[path_count++] = home_lisp_path;
+        snprintf(home_contrib_path, sizeof(home_contrib_path),
+                 "%s/lisp/contrib/%s", home, filename);
+        search_paths[path_count++] = home_contrib_path;
+    }
+
     /* Try executable-relative path first */
     if (base_path) {
         if (path_construct_exe_relative(base_path, filename, exe_relative_path,
