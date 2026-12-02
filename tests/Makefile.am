@@ -1,7 +1,17 @@
 # tests/Makefile.am - Test files
 
 # C tests
-check_PROGRAMS = test_telnet_app test_event_loop test_add_hook_fixnum test_telnet_connect_fixnum
+check_PROGRAMS = test_telnet_app test_event_loop test_add_hook_fixnum test_telnet_connect_fixnum test_path_utils
+
+test_path_utils_SOURCES = test_path_utils.c
+test_path_utils_CPPFLAGS = \
+    -I$(top_srcdir)/src \
+    -I$(top_srcdir)/include \
+    $(DITTY_CFLAGS)
+test_path_utils_LDADD = \
+    $(top_builddir)/src/mudlark-path_utils.o \
+    $(DITTY_LIBS) \
+    $(SOCKET_LIBS)
 
 test_telnet_app_SOURCES = test_telnet_app.c
 test_telnet_app_CPPFLAGS = \
@@ -67,6 +77,7 @@ TESTS = \
     test_event_loop \
     test_add_hook_fixnum \
     test_telnet_connect_fixnum \
+    test_path_utils \
     hooks.lisp \
     init-timers.lisp \
     init.lisp \
@@ -85,7 +96,8 @@ TESTS = \
     test-case-completion.lisp \
     test_test_server.py \
     test-inline-tmux.sh \
-    test-input-keys.sh
+    test-input-keys.sh \
+    test-mudlark-home.sh
 
 TEST_EXTENSIONS = .lisp .py .sh
 LISP_LOG_COMPILER = $(srcdir)/run-test.sh
@@ -138,5 +150,6 @@ EXTRA_DIST = \
     test-case-completion.lisp \
     test_test_server.py \
     test-inline-tmux.sh \
-    test-input-keys.sh
+    test-input-keys.sh \
+    test-mudlark-home.sh
 
