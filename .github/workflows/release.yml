@@ -1,0 +1,136 @@
+name: Release
+
+# Tag pushes do NOT trigger the platform workflows: this file owns the tag
+# and calls them through workflow_call, so one tag means one run of every
+# job rather than two.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build & Test (Windows)
+    uses: ./.github/workflows/windows.yml
+
+  build-macos:
+    name: Build & Test (macOS)
+    uses: ./.github/workflows/macos.yml
+
+  release:
+    name: Publish release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows x86_64 artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: mudlark-windows-x86_64
+          path: artifacts/windows-x86_64
+
+      - name: Download macOS arm64 artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: mudlark-macos-arm64
+          path: artifacts/macos-arm64
+
+      - name: Every artifact carries the tag's own version
+        # Names are stamped from git describe, so a stale artifact from an
+        # earlier run fails here instead of shipping a misnamed release.
+        run: |
+          set -eu
+          v=${GITHUB_REF_NAME#v}
+          echo "tag $GITHUB_REF_NAME -> version $v"
+          ls -l artifacts/windows-x86_64 artifacts/macos-arm64
+          test -n "$(ls artifacts/windows-x86_64/mudlark-"$v"-windows-*.zip 2>/dev/null)" || {
+            echo "ERROR: the Windows ZIP is not stamped $v" >&2
+            exit 1
+          }
+          test -n "$(ls artifacts/macos-arm64/mudlark-"$v"-macos-*.zip 2>/dev/null)" || {
+            echo "ERROR: the macOS ZIP is not stamped $v" >&2
+            exit 1
+          }
+          echo "  every artifact is stamped $v"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            artifacts/windows-x86_64/mudlark-*-windows-*.zip
+            artifacts/macos-arm64/mudlark-*-macos-*.zip
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+
+  # The release asset is what users download, so test exactly those bytes:
+  # pull the published ZIP back from the release and prove it on a real
+  # arm64 Mac — signatures, bundle-relative edges, and the bundled Lisp
+  # answering from a foreign working directory.
+  verify-macos:
+    name: Verify published macOS asset
+    needs: release
+    runs-on: macos-latest
+    steps:
+      - name: Install tmux
+        run: brew install tmux
+
+      - name: Download the published macOS asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'mudlark-*-macos-*.zip' --dir published
+          archives=(published/mudlark-*-macos-*.zip)
+          test "${#archives[@]}" -eq 1
+
+      - name: Verify the published bundle
+        run: |
+          package_dir=$(mktemp -d "$RUNNER_TEMP/mudlark-release.XXXXXX")
+          ditto -x -k published/mudlark-*-macos-*.zip "$package_dir"
+          apps=("$package_dir"/*/Mudlark.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          for binary in "$app/Contents/MacOS/mudlark.real" "$app/Contents/Frameworks/"*; do
+            codesign --verify --strict "$binary"
+            bad=$(otool -l "$binary" |
+              awk '$1 == "cmd" { want = ($2 ~ /^LC_(LOAD|LOAD_WEAK|REEXPORT|LOAD_UPWARD|LAZY_LOAD)_DYLIB$/) }
+                   want && $1 == "name" { sub(/^[[:space:]]*name /, ""); sub(/ \(offset [0-9]+\)$/, ""); print; want = 0 }' |
+              grep -vE '^(/usr/lib/|/System/Library/|@loader_path/)' || true)
+            if [ -n "$bad" ]; then
+              echo "ERROR: $binary keeps build-machine references:" >&2
+              printf '%s\n' "$bad" >&2
+              exit 1
+            fi
+          done
+          test -f "$app/Contents/Resources/share/mudlark/lisp/init.lisp"
+          out=$("$app/Contents/MacOS/mudlark" --version)
+          echo "  $out"
+          printf '%s\n' "$out" | grep -q "${GITHUB_REF_NAME#v}" || {
+            echo "ERROR: the published bundle does not report ${GITHUB_REF_NAME#v}" >&2
+            exit 1
+          }
+          echo "MUDLARK_PACKAGED_APP=$app" >> "$GITHUB_ENV"
+
+      - name: Packaged smoke test (tmux)
+        run: |
+          session="mudlark-release-$$"
+          work=$(mktemp -d)
+          trap 'tmux kill-session -t "$session" 2>/dev/null || true; rm -rf "$work"' EXIT
+          # From a directory with no lisp/ anywhere near it: only the
+          # wrapper's MUDLARK_HOME can find the bundled init.lisp, whose
+          # prompt is ❯ (the client's own fallback is >).
+          tmux new-session -d -s "$session" -x 120 -y 40 \
+            sh -c "cd '$work' && '$MUDLARK_PACKAGED_APP/Contents/MacOS/mudlark'; sleep 60"
+          for _ in $(seq 1 50); do
+            if tmux capture-pane -p -t "$session" | grep -qF '❯'; then
+              break
+            fi
+            sleep 0.1
+          done
+          if ! tmux capture-pane -p -t "$session" | grep -qF '❯'; then
+            echo "ERROR: the published client did not load its bundled init.lisp" >&2
+            tmux capture-pane -p -t "$session" >&2
+            exit 1
+          fi
+          tmux send-keys -t "$session" ':quit' Enter
