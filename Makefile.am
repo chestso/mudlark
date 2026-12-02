@@ -17,6 +17,7 @@ EXTRA_DIST = \
     scripts/make-dist-zip.sh \
     scripts/build-ucrt64.sh \
     .github/workflows/windows.yml \
+    .github/workflows/macos.yml \
     emacs/Makefile.am \
     emacs/README.md \
     emacs/COPYING \

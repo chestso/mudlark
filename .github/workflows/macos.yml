@@ -1,0 +1,98 @@
+name: macOS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS (arm64)
+    # macos-latest, not a pinned image: GitHub retires the pinned macOS
+    # images on a schedule, and a retired label cancels the job at 0s.
+    # macos-latest is currently the arm64 image this job assumes.
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout mudlark
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      # Pinned chestso dependency refs, matched to windows.yml and the
+      # pkg-config minimums in configure.ac (bump them together). A
+      # floating default branch lets boba/ditty churn break this repo's
+      # CI mid-work.
+      - name: Checkout ditty (dependency)
+        uses: actions/checkout@v5
+        with:
+          repository: chestso/ditty
+          ref: v0.10.0
+          path: ditty
+          fetch-depth: 0
+
+      - name: Checkout boba (dependency)
+        uses: actions/checkout@v5
+        with:
+          repository: chestso/boba
+          ref: v0.11.5
+          path: boba
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          brew install autoconf automake libtool pkg-config \
+            bdw-gc pcre2 librsvg tmux zip
+
+      # Dependencies are built and installed, not tested — boba and ditty
+      # run their own suites in their own pipelines. --enable-release keeps
+      # sanitizer runtime references out of the installed archives.
+      - name: Build & install boba (release)
+        working-directory: boba
+        run: |
+          ./autogen.sh
+          mkdir build && cd build
+          ../configure --prefix="$(brew --prefix)" --enable-release
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Build & install ditty (release)
+        working-directory: ditty
+        run: |
+          ./autogen.sh
+          mkdir build && cd build
+          ../configure --prefix="$(brew --prefix)" --enable-release
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      # The tag for this commit may have been pushed after the checkout
+      # above ran, and the version comes from `git describe` at build time.
+      - name: Refresh tags
+        run: git fetch --tags --force origin
+
+      - name: Build mudlark (sanitizers, for the tests)
+        run: |
+          ./autogen.sh
+          mkdir build && cd build
+          ../configure
+          make -j"$(sysctl -n hw.ncpu)"
+
+      - name: Run tests
+        timeout-minutes: 20
+        run: make -C build check
+
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-logs-macos
+          path: |
+            build/tests/*.log
+            build/tests/test-suite.log
+          retention-days: 7
+          if-no-files-found: warn
