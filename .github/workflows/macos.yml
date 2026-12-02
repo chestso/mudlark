@@ -86,6 +86,79 @@ jobs:
         timeout-minutes: 20
         run: make -C build check
 
+      # What ships is a release build; what gets tested keeps the
+      # sanitizers. Second out-of-tree build dir, src only.
+      - name: Build mudlark (release, for the .app)
+        run: |
+          mkdir build-release && cd build-release
+          ../configure --enable-release
+          make -j"$(sysctl -n hw.ncpu)" -C src
+
+      - name: Build portable .app
+        run: make -C build-release dist-app
+
+      - name: Verify extracted portable .app
+        run: |
+          package_dir=$(mktemp -d "$RUNNER_TEMP/mudlark-package.XXXXXX")
+          archives=(mudlark-*-macos-*.zip)
+          test "${#archives[@]}" -eq 1
+          ditto -x -k "${archives[0]}" "$package_dir"
+          apps=("$package_dir"/*/Mudlark.app)
+          test "${#apps[@]}" -eq 1
+          app="${apps[0]}"
+          # Every shipped Mach-O needs a valid signature: install_name_tool
+          # edits invalidate the linker's ad-hoc one, and arm64 refuses to
+          # load a binary whose signature no longer matches its bytes.
+          # Every non-system dependency must point inside the bundle, so a
+          # machine without Homebrew can load it and a machine with Homebrew
+          # cannot accidentally prefer its own copies.
+          for binary in "$app/Contents/MacOS/mudlark.real" "$app/Contents/Frameworks/"*; do
+            codesign --verify --strict "$binary"
+            bad=$(otool -l "$binary" |
+              awk '$1 == "cmd" { want = ($2 ~ /^LC_(LOAD|LOAD_WEAK|REEXPORT|LOAD_UPWARD|LAZY_LOAD)_DYLIB$/) }
+                   want && $1 == "name" { sub(/^[[:space:]]*name /, ""); sub(/ \(offset [0-9]+\)$/, ""); print; want = 0 }' |
+              grep -vE '^(/usr/lib/|/System/Library/|@loader_path/)' || true)
+            if [ -n "$bad" ]; then
+              echo "ERROR: $binary keeps build-machine references:" >&2
+              printf '%s\n' "$bad" >&2
+              exit 1
+            fi
+          done
+          test -f "$app/Contents/Resources/share/mudlark/lisp/init.lisp"
+          "$app/Contents/MacOS/mudlark" --version
+          echo "MUDLARK_PACKAGED_APP=$app" >> "$GITHUB_ENV"
+
+      - name: Packaged smoke test (tmux)
+        run: |
+          session="mudlark-packaged-$$"
+          work=$(mktemp -d)
+          trap 'tmux kill-session -t "$session" 2>/dev/null || true; rm -rf "$work"' EXIT
+          # From a directory with no lisp/ anywhere near it: only the
+          # wrapper's MUDLARK_HOME can find the bundled init.lisp, whose
+          # prompt is ❯ (the client's own fallback is >).
+          tmux new-session -d -s "$session" -x 120 -y 40 \
+            sh -c "cd '$work' && '$MUDLARK_PACKAGED_APP/Contents/MacOS/mudlark'; sleep 60"
+          for _ in $(seq 1 50); do
+            if tmux capture-pane -p -t "$session" | grep -qF '❯'; then
+              break
+            fi
+            sleep 0.1
+          done
+          if ! tmux capture-pane -p -t "$session" | grep -qF '❯'; then
+            echo "ERROR: the packaged client did not load its bundled init.lisp" >&2
+            tmux capture-pane -p -t "$session" >&2
+            exit 1
+          fi
+          tmux send-keys -t "$session" ':quit' Enter
+
+      - name: Upload portable .app
+        uses: actions/upload-artifact@v7
+        with:
+          name: mudlark-macos-arm64
+          path: mudlark-*-macos-*.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload test logs
         if: failure()
         uses: actions/upload-artifact@v7

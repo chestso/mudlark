@@ -28,7 +28,8 @@ A terminal-based telnet client with Lisp scripting support, designed for MUD gam
 - PCRE2 (via ditty)
 
 The minimums are the releases this tree is built and tested against; the CI
-dependency pins in `.github/workflows/windows.yml` track the same versions.
+dependency pins in `.github/workflows/windows.yml` and
+`.github/workflows/macos.yml` track the same versions.
 
 ## Building
 
@@ -42,6 +43,15 @@ dependency pins in `.github/workflows/windows.yml` track the same versions.
 ```
 
 Build output goes to `build/`.
+
+## Portable packages
+
+`make -C build dist-portable` assembles a self-contained Windows ZIP (MSYS2
+toolchain required); `make -C build dist-app` assembles a macOS `.app` bundle
+with every runtime dylib relocated into the bundle and ad-hoc signed. Both
+carry the Lisp scripts and the Emacs mode, and their launchers point the
+loader at the bundled data, so nothing needs to be installed. CI builds and
+verifies both on every push.
 
 ## Usage
 
