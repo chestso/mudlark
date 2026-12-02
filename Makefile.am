@@ -19,6 +19,7 @@ EXTRA_DIST = \
     scripts/build-ucrt64.sh \
     .github/workflows/windows.yml \
     .github/workflows/macos.yml \
+    .github/workflows/release.yml \
     emacs/Makefile.am \
     emacs/README.md \
     emacs/COPYING \
