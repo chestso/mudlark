@@ -103,10 +103,18 @@ assert_scrollback_contains() {
 	fi
 }
 
-# Lengths of the frame's divider rows: lines that are nothing but the
-# horizontal rule. A quiet pane has exactly one of them.
-divider_widths() {
-	bare_pane | awk '/^─+$/ { print length($0) }'
+# The frame's divider rows: lines that are nothing but the horizontal
+# rule. A quiet pane has exactly one of them. Count lines and compare
+# whole lines rather than measuring characters: BSD awk counts bytes and
+# BSD wc pads its numbers, so neither answers portably on macOS. The
+# gsub below removes every rule character and asks whether anything is
+# left - a byte-sequence match that needs no multibyte regex quantifier.
+divider_count() {
+	bare_pane | awk '{ if (gsub(/─/, "") > 0 && length($0) == 0) n++ } END { print n + 0 }'
+}
+
+divider_is_width() {
+	bare_pane | grep -qxF "$(printf '─%.0s' $(seq 1 "$1"))"
 }
 
 # --- 1. No alt screen ---------------------------------------------------
@@ -134,8 +142,8 @@ fi
 
 # --- 4. A width change reflows the frame without stranding rows ---------
 
-BEFORE="$(divider_widths | tr '\n' ' ')"
-if [ "$(echo "$BEFORE" | wc -w)" != "1" ]; then
+BEFORE="$(divider_count)"
+if [ "$BEFORE" != "1" ]; then
 	echo "FAIL: expected exactly one frame divider before resize, saw: $BEFORE" >&2
 	echo "--- bare pane ---" >&2
 	bare_pane >&2
@@ -148,15 +156,15 @@ sleep 0.2
 tmux send-keys -t "$BARE_SESSION" 'x'
 sleep 0.4
 
-AFTER="$(divider_widths | tr '\n' ' ')"
-if [ "$(echo "$AFTER" | wc -w)" != "1" ]; then
+AFTER="$(divider_count)"
+if [ "$AFTER" != "1" ]; then
 	echo "FAIL: the resize stranded frame rows (dividers: $AFTER)" >&2
 	echo "--- bare pane ---" >&2
 	bare_pane >&2
 	exit 1
 fi
-if [ "$(echo "$AFTER" | tr -d ' ')" != "60" ]; then
-	echo "FAIL: the divider did not reflow to the new width (got $AFTER, want 60)" >&2
+if ! divider_is_width 60; then
+	echo "FAIL: the divider did not reflow to the new width (want 60)" >&2
 	echo "--- bare pane ---" >&2
 	bare_pane >&2
 	exit 1
@@ -185,8 +193,8 @@ if bare_pane | grep -qF 'alpha'; then
 	bare_pane >&2
 	exit 1
 fi
-SHRUNK="$(divider_widths | tr '\n' ' ')"
-if [ "$(echo "$SHRUNK" | wc -w)" != "1" ]; then
+SHRUNK="$(divider_count)"
+if [ "$SHRUNK" != "1" ]; then
 	echo "FAIL: the frame did not shrink cleanly (dividers: $SHRUNK)" >&2
 	echo "--- bare pane ---" >&2
 	bare_pane >&2
