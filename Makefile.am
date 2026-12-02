@@ -15,6 +15,7 @@ EXTRA_DIST = \
     .clang-format \
     TODO.md \
     scripts/make-dist-zip.sh \
+    scripts/make-dist-app.sh \
     scripts/build-ucrt64.sh \
     .github/workflows/windows.yml \
     .github/workflows/macos.yml \
@@ -148,3 +149,9 @@ bear:
 .PHONY: dist-portable
 dist-portable:
 	@sh "$(top_srcdir)/scripts/make-dist-zip.sh" "$(abs_builddir)" "$(abs_top_srcdir)"
+
+# Portable macOS .app — assembles a self-contained bundle with all
+# runtime dylibs, Lisp scripts, and Emacs integration. Used by CI.
+.PHONY: dist-app
+dist-app:
+	@sh "$(top_srcdir)/scripts/make-dist-app.sh" "$(abs_builddir)" "$(abs_top_srcdir)"
