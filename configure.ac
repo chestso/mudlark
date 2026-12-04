@@ -93,8 +93,8 @@ dnl protected API; the older error-as-value API no longer exists. The floor
 dnl is 0.14.1, the release this tree ships against.
 PKG_CHECK_MODULES([DITTY], [ditty >= 0.14.1])
 
-dnl Check for boba
-dnl boba's runtime API is not stable across releases (the I/O-source seam,
+dnl Check for nacre
+dnl nacre's runtime API is not stable across releases (the I/O-source seam,
 dnl TuiColor carriers, the textinput geometry reset), so the floor is the
 dnl release this tree compiles against — again matched by the CI pin.
 dnl 0.11.6 is the floor: 0.11.0 is where tui_msg_stream_text() took a
@@ -109,7 +109,7 @@ dnl entered before the first paint. 0.11.5 adds the kitty width rule, which
 dnl TERM=xterm-kitty now installs by itself, so a variation selector measures
 dnl against the codepoint it follows and server text paints the width kitty
 dnl draws.
-PKG_CHECK_MODULES([BOBA], [boba >= 0.11.6])
+PKG_CHECK_MODULES([NACRE], [nacre >= 0.11.6])
 
 dnl Platform-specific socket libraries
 case "$host_os" in

@@ -5,18 +5,18 @@
  *   truecolor  the role's exact RGB triple -> 38;2;r;g;b / TUI_COLOR_RGB
  *   otherwise  the role's ANSI16 slot       -> 3n/9n        / TUI_COLOR_ANSI16
  *
- * The tier is boba's answer (`profile.truecolor`), read from the terminal
+ * The tier is nacre's answer (`profile.truecolor`), read from the terminal
  * profile main.c registers once the runtime exists — and from a hand-built
  * profile in tests. Nothing here detects a terminal, converts RGB to a
  * palette index, or inspects the environment: one authority per fact. The
- * SGR spelling is boba's too: tui_color_format_fg/bg turn the chosen
+ * SGR spelling is nacre's too: tui_color_format_fg/bg turn the chosen
  * carrier into bytes, so the bright-slot arithmetic is written once, in
  * the library that already owns the sequences.
  */
 
 #include "colors.h"
 
-#include <boba/ansi_sequences.h>
+#include <nacre/ansi_sequences.h>
 
 static const TuiTerminalProfile *g_profile = NULL;
 

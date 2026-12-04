@@ -10,7 +10,7 @@
  * Each role carries TWO spellings, because the terminal gets two tiers
  * (no RGB-to-palette math anywhere: see D10 in INLINE-MODE-DESIGN.md):
  *
- *   - the exact Dracula RGB triple, used where boba's profile says the
+ *   - the exact Dracula RGB triple, used where nacre's profile says the
  *     terminal is truecolor;
  *   - the ANSI16 slot the Dracula terminal themes put that hue in. Slots
  *     0-7 are the base colors, 8-15 the bright variants; the bright slot
@@ -28,8 +28,8 @@
 
 #include <stdint.h>
 
-#include <boba/style.h>
-#include <boba/terminal_profile.h>
+#include <nacre/style.h>
+#include <nacre/terminal_profile.h>
 
 /* ------------------------------------------------------------------ */
 /* The color role                                                      */
@@ -125,7 +125,7 @@ typedef struct
 /* The tier                                                            */
 /* ------------------------------------------------------------------ */
 
-/* Point the tier at boba's terminal profile. main.c passes
+/* Point the tier at nacre's terminal profile. main.c passes
  * tui_runtime_terminal_profile() once the runtime exists; the profile
  * outlives every call. Until it is called the low tier is assumed, which
  * is the safe direction to be wrong in. Tests register a hand-built
@@ -135,7 +135,7 @@ void ui_set_terminal_profile(const TuiTerminalProfile *profile);
 /* 1 = the registered profile reports truecolor. */
 int ui_truecolor(void);
 
-/* The role in the tier in force, for boba styles and row sinks. */
+/* The role in the tier in force, for nacre styles and row sinks. */
 TuiColor ui_tui_color(UiColor c);
 
 /* The role as a raw SGR foreground / background sequence, for byte writers

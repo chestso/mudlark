@@ -1,6 +1,6 @@
 /* telnet_app.c - TelnetApp component implementation
  *
- * Inline layout (boba TUI_RENDER_INLINE):
+ * Inline layout (nacre TUI_RENDER_INLINE):
  * - The primary screen buffer, no alt screen, no mouse reporting
  * - Server output is committed to the terminal's own scrollback through
  *   the transcript's system stream (see telnet_app_echo)
@@ -12,8 +12,8 @@
 #include "telnet_app.h"
 #include "colors.h"
 #include "lisp_extension.h"
-#include <boba/ansi_sequences.h>
-#include <boba/cmd.h>
+#include <nacre/ansi_sequences.h>
+#include <nacre/cmd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,13 +47,13 @@ static TuiInitResult telnet_app_init(void *cfg)
      * its own coordinates and the composer offsets it by the divider
      * row.
      *
-     * CLIP (boba's default), not WRAP: a command line is one visual row in
+     * CLIP (nacre's default), not WRAP: a command line is one visual row in
      * nearly every session, and a line wider than the screen scrolls under
-     * boba's one horizontal window the way readline does, rather than
+     * nacre's one horizontal window the way readline does, rather than
      * growing the frame a row further up. CLIP's window is shared by every
      * row and budgeted against the widest prompt, so a multi-line input
      * whose cursor sits on a short line no longer clips its longer rows to
-     * that line's length — in boba 0.8.0 "alpha\nb" with the cursor on "b"
+     * that line's length — in nacre 0.8.0 "alpha\nb" with the cursor on "b"
      * painted "> a" — which is why the version floor in configure.ac is
      * 0.8.1. */
     TuiTextInputConfig textinput_cfg = { .multiline = 1 };
@@ -126,7 +126,7 @@ static TuiUpdateResult telnet_app_update(TuiModel *model, TuiMsg msg)
     if (!app)
         return tui_update_result_none();
 
-    /* Handle window size message at app level. The input is told first: boba
+    /* Handle window size message at app level. The input is told first: nacre
      * 0.8's textinput consumes TUI_MSG_WINDOW_SIZE itself (it keeps the
      * terminal size to clamp its own box, and re-lays-out a resize whether or
      * not it is focused), and telnet_app_set_terminal_size() then measures
@@ -144,16 +144,16 @@ static TuiUpdateResult telnet_app_update(TuiModel *model, TuiMsg msg)
     }
 
     /* Ctrl+D, Ctrl+C and a bracketed paste reach the app as semantic
-     * messages, never as key presses: boba's parser decides the meaning and
+     * messages, never as key presses: nacre's parser decides the meaning and
      * leaves the consequence here. All three belong to the input line,
      * which is the only widget there is. */
 
     /* Ctrl+D is readline's delete-char: re-issued as the ctrl+d key press the
      * textinput's own deletion path is written for, so it deletes the
      * character under the cursor (and takes its undo snapshot). It is never a
-     * quit — quitting is `:quit`. boba 0.7.1 handles TUI_MSG_EOF itself with
+     * quit — quitting is `:quit`. nacre 0.7.1 handles TUI_MSG_EOF itself with
      * exactly this edit; the translation stays so the key does not depend on
-     * which boba the binary was linked against. */
+     * which nacre the binary was linked against. */
     if (msg.type == TUI_MSG_EOF)
         msg = tui_msg_key(TUI_KEY_NONE, 'd', TUI_MOD_CTRL);
 
@@ -207,7 +207,7 @@ static void render_divider_here(DynamicBuffer *out, int width,
  * the line is rendered with, so the tail glyph can never drift from the
  * divider's own edge char.
  *
- * Works around boba's title_pad_right adding a literal space
+ * Works around nacre's title_pad_right adding a literal space
  * instead of an edge tile (matches lipgloss's design: caller composes
  * whatever surrounds the title). NULL or empty `title` falls back to a
  * plain divider. */
@@ -242,7 +242,7 @@ static void render_divider_titled(DynamicBuffer *out, int width,
  * which may soft-wrap onto further rows. Everything above the frame is
  * scrollback the terminal owns.
  *
- * All positioning is relative — boba's inline render moves the cursor up
+ * All positioning is relative — nacre's inline render moves the cursor up
  * over the previous frame and writes this one from there — so each row
  * clears itself with "\r" + EL instead of an absolute CSI row move. The
  * cursor is the textinput's own, offset by the divider row.
@@ -260,7 +260,7 @@ static TuiView telnet_app_view(const TuiModel *model, DynamicBuffer *out)
     v.bracketed_paste = 1;
     v.kbd_enhancements = TUI_KBD_KITTY;
     v.window_title = app->window_title;
-    /* Declared so boba's capability probe runs at startup: profile.truecolor
+    /* Declared so nacre's capability probe runs at startup: profile.truecolor
      * decides the color tier (see colors.c), and it is only seeded by a
      * flush that declares this. main.c flushes once, right after
      * tui_runtime_start(), so init.lisp formats its banner at the right
@@ -271,7 +271,7 @@ static TuiView telnet_app_view(const TuiModel *model, DynamicBuffer *out)
      * and the input row in place and the scrollback above keeps the
      * transcript. (This is the shape that survives the flush after a
      * drain: tui_runtime_clear_inline would be undone by it.) The one
-     * emitted row is a bare "\r" + EL — boba's inline stale-row erase only
+     * emitted row is a bare "\r" + EL — nacre's inline stale-row erase only
      * covers rows BELOW the last painted one, so the frame's top row has
      * to be cleared by being painted empty, not by being skipped. */
     if (app->quitting) {
@@ -299,7 +299,7 @@ static TuiView telnet_app_view(const TuiModel *model, DynamicBuffer *out)
 
 /* Hand the transcript sane line terminators.
  *
- * Under the TUI_STREAM_LINES reading (the one echo() declares), boba's row
+ * Under the TUI_STREAM_LINES reading (the one echo() declares), nacre's row
  * scanner turns EVERY CR and every LF into a row break — it only folds the
  * pair when both bytes sit in the same chunk — and MUD servers are not
  * careful about endings. Carrion Fields, for one, ends its rows with
@@ -349,10 +349,10 @@ static void echo_normalize(TelnetAppModel *app, const char *text, size_t len,
  * committed by the next flush. Byte-identity is the system stream's
  * contract, so a partial last line (a MUD prompt) stays an open row and
  * the next write continues it — which is also why the line endings are
- * normalized first: boba counts every CR and every LF as a row break.
+ * normalized first: nacre counts every CR and every LF as a row break.
  *
  * The reading is TUI_STREAM_LINES: what echo_normalize hands over is a row
- * per terminator, so a bare CR still ENDS the row. boba's other reading,
+ * per terminator, so a bare CR still ENDS the row. nacre's other reading,
  * TUI_STREAM_TERMINAL, would make a bare CR replace the open row (a
  * progress meter's `10%\r50%`) — a terminal's behaviour, not a MUD's: the
  * rows here are prose, and a bare CR that reaches this point is a CR NUL
@@ -398,7 +398,7 @@ void telnet_app_set_terminal_size(TelnetAppModel *app, int width, int height)
     if (!app->textinput)
         return;
 
-    /* boba 0.8's geometry is one struct: the input owns a box of `rows` at
+    /* nacre 0.8's geometry is one struct: the input owns a box of `rows` at
      * `width` (FIXED), and the frame is inline, so the box has no absolute
      * row (INLINE) — the divider above it and the input's own rows are what
      * the frame is made of.
@@ -406,7 +406,7 @@ void telnet_app_set_terminal_size(TelnetAppModel *app, int width, int height)
      * The box is capped at height - 1 (the divider takes the row above it),
      * so a long multi-line input scrolls inside its box instead of pushing
      * the cursor off the bottom of the screen. The frame's height follows
-     * the rows the input actually paints: boba's textinput emits one row
+     * the rows the input actually paints: nacre's textinput emits one row
      * separator per row in INLINE mode, which is what the runtime counts. */
     int max_rows = height - 1;
     if (max_rows < 1)

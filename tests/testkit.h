@@ -43,11 +43,11 @@ static void testkit_wsa_startup(void)
 #define DEVNULL "/dev/null"
 #endif
 
-#include <boba/cmd.h>
-#include <boba/component.h>
-#include <boba/dynamic_buffer.h>
-#include <boba/msg.h>
-#include <boba/runtime.h>
+#include <nacre/cmd.h>
+#include <nacre/component.h>
+#include <nacre/dynamic_buffer.h>
+#include <nacre/msg.h>
+#include <nacre/runtime.h>
 
 #include "../include/telnet.h"
 #include "../src/telnet_internal.h"

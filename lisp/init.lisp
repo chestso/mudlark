@@ -78,7 +78,7 @@
 ;; The colors come in the spec's two tables, and `termcap` picks one: the
 ;; exact (R G B) triple on a truecolor terminal, the SLOT otherwise. There is
 ;; no in-between — no 256-color index, no nearest-neighbour matching — because
-;; boba reports only "truecolor yes or no" and every Dracula hue has a slot in
+;; nacre reports only "truecolor yes or no" and every Dracula hue has a slot in
 ;; the spec's own ANSI table. SLOT is 0-15 (8-15 are the bright variants);
 ;; omit it and the color simply disappears on a terminal without truecolor.
 ;;
@@ -905,7 +905,7 @@ On-demand output, so the rows go out through `terminal-echo` (see
 ;; ============================================================================
 ;; STARTUP MESSAGE
 ;; ============================================================================
-;; The terminal facts come from boba alone: the color tier from its
+;; The terminal facts come from nacre alone: the color tier from its
 ;; capability profile, the cell-width model it pinned at startup.
 (let* ((sep " · ")
        (color-name (if (termcap 'truecolor?) "truecolor" "16-color"))

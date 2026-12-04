@@ -23,7 +23,7 @@ A terminal-based telnet client with Lisp scripting support, designed for MUD gam
 ## Dependencies
 
 - ditty ≥ 0.14.1 (installed to `~/.local`, auto-detected via pkg-config)
-- boba ≥ 0.11.6 (installed to `~/.local`, auto-detected via pkg-config)
+- nacre ≥ 0.11.6 (installed to `~/.local`, auto-detected via pkg-config)
 - Boehm GC (via ditty)
 - PCRE2 (via ditty)
 
@@ -193,7 +193,7 @@ mudlark supports multiple sessions, each with its own telnet connection and hook
 
 ### Event Loop and Sending
 
-boba owns the `select()`-based event loop. mudlark plugs in via callbacks for telnet socket polling, stdin processing, timer ticks, and scheduled commands. Lisp code cannot access the socket directly — all sends route through the event loop and execute on the next iteration.
+nacre owns the `select()`-based event loop. mudlark plugs in via callbacks for telnet socket polling, stdin processing, timer ticks, and scheduled commands. Lisp code cannot access the socket directly — all sends route through the event loop and execute on the next iteration.
 
 Two builtins send text to the server:
 

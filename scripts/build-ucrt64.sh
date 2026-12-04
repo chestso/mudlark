@@ -7,7 +7,7 @@
 #
 # Prerequisites (must be installed to $MINGW_PREFIX before running):
 #   - ditty (pkg-config: ditty)
-#   - boba  (pkg-config: boba)
+#   - nacre  (pkg-config: nacre)
 #
 # Usage:
 #   ./scripts/build-ucrt64.sh            # autogen + configure + make + check

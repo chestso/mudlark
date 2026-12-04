@@ -4,7 +4,7 @@
  * - output goes through the transcript's system stream (telnet_app_echo)
  * - the frame is a divider + textinput, painted with relative moves
  * - the input line owns the semantic keys (Ctrl+D, Ctrl+C, paste)
- * - the input's box is one geometry (boba 0.8): FIXED rows, INLINE
+ * - the input's box is one geometry (nacre 0.8): FIXED rows, INLINE
  *   placement, the terminal's width
  *
  * A --enable-release build compiles with -DNDEBUG, which would turn every
@@ -22,12 +22,12 @@
 #define DEVNULL "/dev/null"
 #endif
 
-#include <boba/cmd.h>
-#include <boba/component.h>
-#include <boba/dynamic_buffer.h>
-#include <boba/msg.h>
-#include <boba/runtime.h>
-#include <boba/stream.h>
+#include <nacre/cmd.h>
+#include <nacre/component.h>
+#include <nacre/dynamic_buffer.h>
+#include <nacre/msg.h>
+#include <nacre/runtime.h>
+#include <nacre/stream.h>
 
 #include "../src/colors.h"
 #include "../src/telnet_app.h"
@@ -283,7 +283,7 @@ static void test_layout_caps_a_tall_input(void)
 }
 
 /* CLIP is the input's mode, so a command wider than the screen scrolls under
- * boba's horizontal window rather than growing the frame a row. */
+ * nacre's horizontal window rather than growing the frame a row. */
 static void test_long_line_does_not_grow_the_input(void)
 {
     TelnetAppModel *app = create_test_app();
@@ -303,7 +303,7 @@ static void test_long_line_does_not_grow_the_input(void)
 
 /* One CLIP window is shared by every row and budgeted against the widest
  * prompt, never against the length of the line the cursor happens to be on.
- * boba 0.8.0 budgeted it from the cursor's line, so "alpha\nb" with the
+ * nacre 0.8.0 budgeted it from the cursor's line, so "alpha\nb" with the
  * cursor on "b" painted "> a" (a one-column window). Fixed in 0.8.1, which
  * is the floor configure.ac asks for; this test is the regression. */
 static void test_multiline_clip_keeps_longer_rows_whole(void)
@@ -455,7 +455,7 @@ static void test_echo_stages_bytes_in_transcript(void)
 
     telnet_app_echo(app, "A dusty path.\n", 14);
     assert(tui_transcript_stream_raw_len(t, -1) == 14);
-    /* Staged for the commit pass (boba owns the framing: LF becomes
+    /* Staged for the commit pass (nacre owns the framing: LF becomes
      * CRLF there, so the staged byte count is not the raw count). */
     assert(tui_transcript_staged_bytes(t) >= 14);
 
@@ -788,7 +788,7 @@ static void test_border_color_is_a_slot_without_truecolor(void)
     const char *frame = dynamic_buffer_data(out);
     assert(frame != NULL);
 
-    /* boba composes the style's SGR: faint (2) + bright green (92). */
+    /* nacre composes the style's SGR: faint (2) + bright green (92). */
     assert(strstr(frame, "38;2;") == NULL);
     assert(strstr(frame, "92m") != NULL);
 
@@ -891,7 +891,7 @@ static char *commit_chunks(const Chunk *chunks, size_t n_chunks,
 }
 
 /* A server that ends its rows with LF CR (Carrion Fields does) must get one
- * row break per line, not two: boba counts every CR and every LF. */
+ * row break per line, not two: nacre counts every CR and every LF. */
 static void test_echo_collapses_lfcr_line_endings(void)
 {
     const Chunk chunks[] = { CHUNK("By what name do you wish to be mourned?\n\r"

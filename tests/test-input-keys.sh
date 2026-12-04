@@ -2,7 +2,7 @@
 # tmux-driven test for the input line's semantic keys: Ctrl+D, Ctrl+C and a
 # bracketed paste.
 #
-# boba's input parser classifies these as TUI_MSG_EOF / TUI_MSG_INTERRUPT /
+# nacre's input parser classifies these as TUI_MSG_EOF / TUI_MSG_INTERRUPT /
 # TUI_MSG_PASTE — semantic messages, not key presses — and leaves the
 # consequences to the app. telnet_app_update() has to:
 #   Ctrl+D  delete the character under the cursor (readline), never quit

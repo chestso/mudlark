@@ -4,7 +4,7 @@
 #define TELNET_INTERNAL_H
 
 #include "../include/telnet.h"
-#include <boba/dynamic_buffer.h>
+#include <nacre/dynamic_buffer.h>
 #include <stdio.h>
 
 /* Telnet protocol constants (RFC 854). */

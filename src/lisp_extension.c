@@ -11,11 +11,11 @@
 #include "path_utils.h"
 #include "session.h"
 #include "telnet_app.h"
-#include <boba/cmd.h>
-#include <boba/dynamic_buffer.h>
-#include <boba/runtime.h>
-#include <boba/terminal_profile.h>
-#include <boba/unicode.h>
+#include <nacre/cmd.h>
+#include <nacre/dynamic_buffer.h>
+#include <nacre/runtime.h>
+#include <nacre/terminal_profile.h>
+#include <nacre/unicode.h>
 #include <ditty/file_utils.h>
 #include <ditty/lisp.h>
 #include <gc/gc.h>
@@ -424,7 +424,7 @@ static LispObject *sym_tc_bg_color = NULL;
 
 /* Builtin: termcap - Unified terminal capability query
  *
- * Every answer comes from boba, which owns the terminal: the size from the
+ * Every answer comes from nacre, which owns the terminal: the size from the
  * window-size messages, the color tier from its capability profile, the
  * width model from the one it pinned at startup. mudlark keeps no second
  * detector to disagree with it. */
@@ -1460,7 +1460,7 @@ static void register_builtins(Environment *env)
         "Usage:\n"
         "- `(termcap 'cols)` - terminal width\n"
         "- `(termcap 'rows)` - terminal height\n"
-        "- `(termcap 'width-model)` - cell-width model boba pinned (\"grid\", \"wcwidth\", \"uts51\", \"kitty\")\n"
+        "- `(termcap 'width-model)` - cell-width model nacre pinned (\"grid\", \"wcwidth\", \"uts51\", \"kitty\")\n"
         "- `(termcap 'truecolor?)` - t if the terminal can show 24-bit color\n"
         "- `(termcap 'reset)` - SGR reset escape sequence\n"
         "- `(termcap 'fg-color r g b [slot])` - foreground color escape sequence\n"

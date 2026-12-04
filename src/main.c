@@ -1,6 +1,6 @@
 /* mudlark - Terminal-based telnet client with Lisp scripting
  *
- * Main entry point. The TUI runtime (boba) owns the event loop,
+ * Main entry point. The TUI runtime (nacre) owns the event loop,
  * raw mode, and signal handling. This file provides callbacks for
  * telnet I/O, tick timers, resize, and stdin post-processing.
  */
@@ -32,10 +32,10 @@
 #include "lisp_extension.h"
 #include "logging.h"
 #include "telnet_app.h"
-#include <boba/ansi_sequences.h>
-#include <boba/cmd.h>
-#include <boba/runtime.h>
-#include <boba/terminal_profile.h>
+#include <nacre/ansi_sequences.h>
+#include <nacre/cmd.h>
+#include <nacre/runtime.h>
+#include <nacre/terminal_profile.h>
 #include <ditty/lisp.h>
 
 #include "mudlark_version.h"
@@ -116,7 +116,7 @@ static void install_crash_handlers(void)
 #ifdef _WIN32
 /* Redirect stderr to a per-process log file under %TEMP%.
  *
- * boba's inline frame is a relative-cursor protocol: it tracks how many rows
+ * nacre's inline frame is a relative-cursor protocol: it tracks how many rows
  * the frame occupies and erases them by moving the cursor up, so anything
  * else that lands on the console between two frames is written AT the frame's
  * cursor — it shifts the rows below it and strands the frame's divider row in
@@ -224,7 +224,7 @@ static void cleanup(void)
         g_runtime = NULL;
     }
 
-    /* The transcript outlives the runtime's use of it: boba borrows it,
+    /* The transcript outlives the runtime's use of it: nacre borrows it,
      * main.c owns it. */
     if (g_transcript) {
         tui_transcript_free(g_transcript);
@@ -545,9 +545,9 @@ int main(int argc, char *argv[])
 {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
-    /* boba owns the terminal and writes raw VT bytes, including the \r of
+    /* nacre owns the terminal and writes raw VT bytes, including the \r of
      * every \r\n row break. The CRT's text mode would rewrite each \n as
-     * \r\n, so the terminal would receive \r\r\n — the bytes boba staged
+     * \r\n, so the terminal would receive \r\r\n — the bytes nacre staged
      * are not the bytes that arrive, and an escape sequence whose payload
      * carries a newline (the graphics protocols) would be corrupted.
      * Binary mode keeps the delivery byte-exact. */
@@ -741,7 +741,7 @@ int main(int argc, char *argv[])
     g_tui_started = 1;
 #endif
 
-    /* The color tier, from boba's profile: `truecolor` is
+    /* The color tier, from nacre's profile: `truecolor` is
      * environment-derived and final from probe start, so this profile
      * describes the whole session. Everything formatted below (the
      * banner, the divider, echoed input, log lines) reads through it. */

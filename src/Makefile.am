@@ -45,10 +45,10 @@ mudlark_SOURCES = \
 
 mudlark_CPPFLAGS = \
     -I$(top_srcdir)/include \
-    $(BOBA_CFLAGS) \
+    $(NACRE_CFLAGS) \
     $(DITTY_CFLAGS)
 
 mudlark_LDADD = \
-    $(BOBA_LIBS) \
+    $(NACRE_LIBS) \
     $(DITTY_LIBS) \
     $(SOCKET_LIBS)

@@ -36,8 +36,8 @@ jobs:
           fetch-depth: 0
 
       # Pinned chestso dependency refs. A floating default branch lets
-      # boba/ditty churn break this repo's CI mid-work, and a tag build would
-      # then ship a Windows ZIP compiled against an unreleased boba. Bump
+      # nacre/ditty churn break this repo's CI mid-work, and a tag build would
+      # then ship a Windows ZIP compiled against an unreleased nacre. Bump
       # each alongside its pkg-config minimum in configure.ac.
       - name: Checkout ditty (dependency)
         uses: actions/checkout@v5
@@ -47,12 +47,12 @@ jobs:
           path: ditty
           fetch-depth: 0
 
-      - name: Checkout boba (dependency)
+      - name: Checkout nacre (dependency)
         uses: actions/checkout@v5
         with:
-          repository: chestso/boba
+          repository: chestso/nacre
           ref: v0.11.6
-          path: boba
+          path: nacre
           fetch-depth: 0
 
       - name: Setup MSYS2
@@ -69,12 +69,12 @@ jobs:
 
       # Build policy: what ships is a release build, what gets tested keeps the
       # sanitizer mode (plain configure). Dependencies are built and installed,
-      # not tested — ditty and boba run their own suites in their own
+      # not tested — ditty and nacre run their own suites in their own
       # pipelines, and re-running them here only spends the Windows job's
       # minutes. MinGW ships no libasan/libubsan, so the Windows test build
       # degrades to an unsanitized debug build (see configure.ac).
-      - name: Build & install boba (release)
-        working-directory: boba
+      - name: Build & install nacre (release)
+        working-directory: nacre
         run: |
           ./autogen.sh
           mkdir build && cd build

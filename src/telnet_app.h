@@ -1,7 +1,7 @@
 /* telnet_app.h - TelnetApp component: an inline frame over the scrollback
  *
  * The component owns the input line and nothing else: a divider row (with
- * the status right-aligned in it) plus boba's textinput, painted as an
+ * the status right-aligned in it) plus nacre's textinput, painted as an
  * inline frame at the bottom of the terminal. Server output is not a child
  * component — it goes to the terminal's own scrollback through the
  * transcript (see telnet_app_echo).
@@ -14,11 +14,11 @@
 
 #include <stddef.h>
 
-#include <boba/component.h>
-#include <boba/components/textinput.h>
-#include <boba/dynamic_buffer.h>
-#include <boba/stream.h>
-#include <boba/style.h>
+#include <nacre/component.h>
+#include <nacre/components/textinput.h>
+#include <nacre/dynamic_buffer.h>
+#include <nacre/stream.h>
+#include <nacre/style.h>
 #include <stdint.h>
 
 #include "colors.h"
@@ -44,7 +44,7 @@ typedef struct TelnetAppModel
 
     /* The output seam: server/echo bytes stage here as system-stream
      * units (stream -1, byte-identity) and reach the terminal's
-     * scrollback through boba's commit pass at the top of the next
+     * scrollback through nacre's commit pass at the top of the next
      * flush. Borrowed: main.c creates it and frees it. NULL = echo is
      * dropped (a test or embedding without a transcript). */
     TuiTranscript *transcript;
@@ -88,7 +88,7 @@ typedef struct TelnetAppModel
  * stream; the next flush commits them to the terminal's scrollback.
  * Callers flush, as they always have — this function does not.
  *
- * The text is passed through boba's escape scan: SGR survives, cursor
+ * The text is passed through nacre's escape scan: SGR survives, cursor
  * movement / EL / OSC / DCS / APC is dropped.
  */
 void telnet_app_echo(TelnetAppModel *app, const char *text, size_t len);

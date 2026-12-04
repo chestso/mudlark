@@ -3,7 +3,7 @@
 #include "../include/telnet.h"
 #include "lisp_extension.h"
 #include "logging.h"
-#include <boba/dynamic_buffer.h>
+#include <nacre/dynamic_buffer.h>
 #include <ditty/file_utils.h>
 #include <ditty/lisp.h>
 #include <errno.h>

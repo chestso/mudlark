@@ -2,7 +2,7 @@
 
 ## Unicode width
 
-Width is boba's fact, not mudlark's: the runtime pins a cell-width model
+Width is nacre's fact, not mudlark's: the runtime pins a cell-width model
 (`TUI_WIDTH_MODEL_GRID`, `WCWIDTH` or `UTS51`) from the startup environment
 before the first byte is emitted, and every measurement goes through it. Read
 it back with `(termcap 'width-model)`.
@@ -10,7 +10,7 @@ it back with `(termcap 'width-model)`.
 The interesting residue is the model that has to be guessed rather than asked
 for: a terminal reached without its environment (kitty over ssh without the
 ssh kitten) measures with the grid rule and may land a cell off on a selector
-cluster. boba's `TuiRuntimeConfig.width_model` is the escape hatch; mudlark
+cluster. nacre's `TuiRuntimeConfig.width_model` is the escape hatch; mudlark
 does not set it, so an override would be a `--width-model` flag here.
 
 What mudlark no longer does — and should not start doing — is its own probing
@@ -20,13 +20,13 @@ one that decided where the committed scrollback's columns land.
 ## Inline frame: very tall input
 
 A frame taller than the terminal (a pasted multi-line input, or a narrow
-window) is outside inline mode's model: boba's inline render moves the cursor
+window) is outside inline mode's model: nacre's inline render moves the cursor
 up over the previous frame, and once the frame itself has scrolled there is
 nothing stable to move up over. nevermore has the same shape and answers it by
 capping its live region.
 
-boba 0.7.1 has no textinput height setter (the field exists but relative mode
-does not consult it), so capping means either a boba API or a mudlark-side
+nacre 0.7.1 has no textinput height setter (the field exists but relative mode
+does not consult it), so capping means either a nacre API or a mudlark-side
 row cap in `telnet_app_view`. Not done: it needs a scroll window inside the
 input to stay useful, which is a textinput feature.
 

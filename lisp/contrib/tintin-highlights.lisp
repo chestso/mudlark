@@ -32,7 +32,7 @@
 ;;
 ;; A terminator is CR LF, LF CR, or a lone CR or LF, and it stays with the
 ;; line it ends. The two-byte forms are kept TOGETHER on purpose: as long as
-;; they stay adjacent a transform cannot change how boba reads the rows — the
+;; they stay adjacent a transform cannot change how nacre reads the rows — the
 ;; C seam (echo_normalize() in telnet_app.c) folds a CR LF / LF CR pair into
 ;; one row break only when the two bytes are adjacent, and treats each half of
 ;; a split pair as a row break of its own. Splitting on LF alone left the CR of
