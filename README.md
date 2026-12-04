@@ -23,7 +23,7 @@ A terminal-based telnet client with Lisp scripting support, designed for MUD gam
 ## Dependencies
 
 - ditty ≥ 0.14.1 (installed to `~/.local`, auto-detected via pkg-config)
-- nacre ≥ 0.11.6 (installed to `~/.local`, auto-detected via pkg-config)
+- nacre ≥ 0.12.0 (installed to `~/.local`, auto-detected via pkg-config)
 - Boehm GC (via ditty)
 - PCRE2 (via ditty)
 
