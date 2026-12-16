@@ -120,8 +120,8 @@ void telnet_app_set_prompt(TelnetAppModel *app, const char *prompt);
 void telnet_app_set_border_color(TelnetAppModel *app, UiColor color);
 
 /* Set the window title. Pass NULL to clear. The title is surfaced as
- * TuiView.window_title on the next view(); call tui_runtime_wakeup() if
- * you need it applied immediately while the event loop is idle. */
+ * TuiView.window_title on the next view(); a change made from a loop
+ * callback is painted at the bottom of the same iteration. */
 void telnet_app_set_window_title(TelnetAppModel *app, const char *title);
 
 /* Switch the frame to its quitting shape (empty, cursor hidden). The next

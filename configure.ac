@@ -97,7 +97,12 @@ dnl Check for nacre
 dnl nacre's runtime API is not stable across releases (the I/O-source seam,
 dnl TuiColor carriers, the textinput geometry reset), so the floor is the
 dnl release this tree compiles against — again matched by the CI pin.
-dnl 0.12.0 is the floor: it is the release that carries the rename from boba
+dnl 0.17.0 is the floor: 0.16.0 deleted tui_runtime_wakeup (a loop callback's
+dnl post or model change is drained and painted in its own iteration) and
+dnl 0.14.0 deleted TuiView.alt_screen (render_mode owns the screen buffer).
+dnl 0.17.0 is the release that carries both, and its OSC 5522 clipboard API is
+dnl the current probe/parser shape.
+dnl For the record, 0.12.0 carries the rename from boba
 dnl to nacre (pkg-config module `nacre`, headers under include/nacre/); the
 dnl tui_* C API is unchanged by it. Below that the module is named `boba` and
 dnl pkg-config cannot find what this tree asks for. For the record, 0.11.0 is
@@ -113,7 +118,7 @@ dnl entered before the first paint. 0.11.5 adds the kitty width rule, which
 dnl TERM=xterm-kitty now installs by itself, so a variation selector measures
 dnl against the codepoint it follows and server text paints the width kitty
 dnl draws.
-PKG_CHECK_MODULES([NACRE], [nacre >= 0.12.0])
+PKG_CHECK_MODULES([NACRE], [nacre >= 0.17.0])
 
 dnl Platform-specific socket libraries
 case "$host_os" in

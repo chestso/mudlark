@@ -93,12 +93,11 @@ static void update_terminal_title(void)
     snprintf(title, sizeof(title), "mudlark - %s", name);
 
     /* v2: window title is declared on TuiView. Stash it on the model;
-     * the next flush picks it up. Wake the event loop so the title is
-     * applied without waiting for input. */
+     * the next flush picks it up. A call from a loop callback (a hook, a
+     * timer) is painted at the bottom of that same iteration. */
     TelnetAppModel *app = (TelnetAppModel *)tui_runtime_model(registered_runtime);
     if (app)
         telnet_app_set_window_title(app, title);
-    tui_runtime_wakeup(registered_runtime);
 }
 
 /* ========================================================================
@@ -678,8 +677,8 @@ static LispObject *builtin_set_log_filter(LispObject *args, Environment *env)
 
 /* Builtin: set-status - Set the right-aligned status string embedded in
  * the divider above the textinput. (set-status) or (set-status "") clears
- * it. Each change wakes the event loop, so a status set while the loop is
- * idle is painted instead of waiting for the next keystroke. */
+ * it. A status set from a loop callback (a hook, a timer) is painted at
+ * the bottom of that same iteration. */
 static LispObject *builtin_set_status(LispObject *args, Environment *env)
 {
     (void)env;
@@ -690,16 +689,12 @@ static LispObject *builtin_set_status(LispObject *args, Environment *env)
 
     if (args == NIL) {
         telnet_app_set_status_text(registered_status_sink, NULL);
-        if (registered_runtime)
-            tui_runtime_wakeup(registered_runtime);
         return NIL;
     }
 
     LispObject *text_obj = lisp_car(args);
     if (text_obj == NIL) {
         telnet_app_set_status_text(registered_status_sink, NULL);
-        if (registered_runtime)
-            tui_runtime_wakeup(registered_runtime);
         return NIL;
     }
     if (LISP_TYPE(text_obj) != LISP_STRING) {
@@ -707,8 +702,6 @@ static LispObject *builtin_set_status(LispObject *args, Environment *env)
     }
 
     telnet_app_set_status_text(registered_status_sink, LISP_STR_VAL(text_obj));
-    if (registered_runtime)
-        tui_runtime_wakeup(registered_runtime);
     return NIL;
 }
 
@@ -1325,18 +1318,6 @@ static LispObject *builtin_send_input(LispObject *args, Environment *env)
     return NIL;
 }
 
-/* Builtin: wake-event-loop - Wake the event loop so it recomputes timeout */
-static LispObject *builtin_wake_event_loop(LispObject *args, Environment *env)
-{
-    (void)args;
-    (void)env;
-
-    if (registered_runtime)
-        tui_runtime_wakeup(registered_runtime);
-
-    return NIL;
-}
-
 /* Builtin: (register-cli-handler short-flag long-flag handler-fn)
  * Registers a Lisp function to handle a CLI flag.
  * short-flag: single char string (e.g., "t") or nil
@@ -1450,7 +1431,6 @@ static void register_builtins(Environment *env)
     REG("terminal-echo", builtin_terminal_echo);
     REG("telnet-send", builtin_telnet_send);
     REG("send-input", builtin_send_input);
-    REG("wake-event-loop", builtin_wake_event_loop);
 
     /* Terminal capability builtin */
     lisp_set_docstring(

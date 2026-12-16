@@ -183,8 +183,9 @@ static TuiUpdateResult telnet_app_update(TuiModel *model, TuiMsg msg)
     return tui_update_result_none();
 }
 
-/* Build the divider row on the CURRENT row: carriage return + erase, then
- * the rule. `title` (optional) is embedded per `align` + padding. */
+/* Build the divider row on the CURRENT row: erase, then the rule. The
+ * runtime's inline plan owns the row-0 column return. `title` (optional)
+ * is embedded per `align` + padding. */
 static void render_divider_here(DynamicBuffer *out, int width,
                                 const TuiBorder *border, const TuiStyle *style,
                                 const char *title)
@@ -195,7 +196,6 @@ static void render_divider_here(DynamicBuffer *out, int width,
                                               TUI_BORDER_TITLE_RIGHT, 0, 0);
     if (!line)
         return;
-    dynamic_buffer_append_str(out, "\r");
     dynamic_buffer_append_str(out, EL_TO_END);
     dynamic_buffer_append_str(out, line);
     free(line);
@@ -271,11 +271,11 @@ static TuiView telnet_app_view(const TuiModel *model, DynamicBuffer *out)
      * and the input row in place and the scrollback above keeps the
      * transcript. (This is the shape that survives the flush after a
      * drain: tui_runtime_clear_inline would be undone by it.) The one
-     * emitted row is a bare "\r" + EL — nacre's inline stale-row erase only
-     * covers rows BELOW the last painted one, so the frame's top row has
-     * to be cleared by being painted empty, not by being skipped. */
+     * emitted row is a bare EL (the plan anchors the row at column 0) —
+     * nacre's inline stale-row erase only covers rows BELOW the last
+     * painted one, so the frame's top row has to be cleared by being
+     * painted empty, not by being skipped. */
     if (app->quitting) {
-        dynamic_buffer_append_str(out, "\r");
         dynamic_buffer_append_str(out, EL_TO_END);
         v.cursor = tui_cursor_hidden();
         return v;

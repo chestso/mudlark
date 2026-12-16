@@ -338,7 +338,6 @@ static void test_view_declares_inline_mode(void)
 
     TuiView v = g_comp->view((TuiModel *)app, out);
     assert(v.render_mode == TUI_RENDER_INLINE);
-    assert(v.alt_screen == 0);
     assert(v.mouse_mode == TUI_MOUSE_MODE_NONE);
     /* The probe feeds the color tier (profile.truecolor). */
     assert(v.probe_terminal == 1);
@@ -418,8 +417,9 @@ static void test_quitting_frame_is_empty(void)
     assert(out != NULL);
     TuiView v = g_comp->view((TuiModel *)app, out);
 
-    /* Exactly one frame row, and it is empty: "\r" + EL and nothing else. */
-    assert(strcmp(dynamic_buffer_data(out), "\r\x1b[K") == 0);
+    /* Exactly one frame row, and it is empty: EL and nothing else. The
+     * inline plan anchors the row at column 0. */
+    assert(strcmp(dynamic_buffer_data(out), "\x1b[K") == 0);
     assert(v.cursor.visible == 0);
     assert(v.render_mode == TUI_RENDER_INLINE);
 

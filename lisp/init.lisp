@@ -449,7 +449,6 @@ Example — send a command every 10 seconds:
     (set! *timer-next-id* (+ *timer-next-id* 1))
     (set! *timer-list* (timer--insert-sorted timer *timer-list*))
     (timer--update-cache)
-    (when (bound? 'wake-event-loop) (wake-event-loop))
     timer))
 
 (defun cancel-timer (timer)
@@ -458,8 +457,7 @@ Example — send a command every 10 seconds:
     (set! *timer-list*
      (filter (lambda (t) (if (eq? t timer) (progn (set! found #t) #f) #t))
       *timer-list*))
-    (when found (timer--update-cache)
-      (when (bound? 'wake-event-loop) (wake-event-loop)))
+    (when found (timer--update-cache))
     found))
 
 (defun list-timers () "Return list of active timers." *timer-list*)

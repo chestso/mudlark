@@ -9,7 +9,6 @@
 
 ;; Deterministic clock: timers fire at exactly the scheduled millisecond.
 (defun current-time-ms () 1000)
-(defun wake-event-loop () nil)
 
 (load "lisp/init.lisp")
 
