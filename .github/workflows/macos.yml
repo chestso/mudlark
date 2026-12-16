@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: chestso/ditty
-          ref: v0.14.1
+          ref: v0.16.0
           path: ditty
           fetch-depth: 0
 

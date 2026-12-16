@@ -90,8 +90,8 @@ dnl same version (bump them together). ditty signals by non-local exit since
 dnl 0.9.0 (lisp_raise* / lisp_try*, with lisp_eval_string replaced by
 dnl lisp_try_eval_string), so the C↔Lisp seam here is written against the
 dnl protected API; the older error-as-value API no longer exists. The floor
-dnl is 0.14.1, the release this tree ships against.
-PKG_CHECK_MODULES([DITTY], [ditty >= 0.14.1])
+dnl is 0.16.0, the release this tree ships against.
+PKG_CHECK_MODULES([DITTY], [ditty >= 0.16.0])
 
 dnl Check for nacre
 dnl nacre's runtime API is not stable across releases (the I/O-source seam,
