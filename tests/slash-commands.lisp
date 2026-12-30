@@ -1,6 +1,6 @@
 ;; Test slash command registration and dispatch system
-(load "tests/test-helpers.lisp")
-(load "lisp/init.lisp")
+(fs:load "tests/test-helpers.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; Override terminal-echo to capture output for testing
 (define *terminal-echo-output* '())

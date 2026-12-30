@@ -17,7 +17,7 @@
 ;; ============================================================================
 ;; Write TinTin++ state to file in TinTin++ command syntax
 (defun tintin-save-state (filename)
-  (let ((file (open filename "w")))
+  (let ((file (fs:open filename "w")))
     ;; Header
     (write-line file "// mudlark state file")
     (write-line file "")
@@ -104,7 +104,7 @@
 (defun tintin-handle-write (args)
   "Handle #write command (write TinTin++ state to file)."
   (let ((filename (tintin-strip-braces (list-ref args 0))))
-    (set! filename (expand-path filename))
+    (set! filename (fs:expand filename))
     (tintin-save-state filename)
     (tintin-command-echo (concat "Written to '" filename "'\r\n"))
     ""))

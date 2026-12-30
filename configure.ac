@@ -89,9 +89,16 @@ dnl dependency pins in .github/workflows/windows.yml and macos.yml track the
 dnl same version (bump them together). ditty signals by non-local exit since
 dnl 0.9.0 (lisp_raise* / lisp_try*, with lisp_eval_string replaced by
 dnl lisp_try_eval_string), so the C↔Lisp seam here is written against the
-dnl protected API; the older error-as-value API no longer exists. The floor
-dnl is 0.16.0, the release this tree ships against.
-PKG_CHECK_MODULES([DITTY], [ditty >= 0.16.0])
+dnl protected API; the older error-as-value API no longer exists.
+dnl
+dnl 0.17.0 is the floor: every interpreter is a Lisp * (lisp_new / lisp_env /
+dnl lisp_free), builtins take it as their first parameter, and the interpreter
+dnl no longer reaches the filesystem, environment or terminal by default —
+dnl fs/os/tty are host-granted modules (lisp_register_*), and the file and
+dnl tty builtins live under those prefixes (fs:open, fs:expand, os:getenv,
+dnl tty:write, ...). 0.17.0 also introduces package namespaces and macro
+dnl hygiene. The floor is 0.17.0, the release this tree ships against.
+PKG_CHECK_MODULES([DITTY], [ditty >= 0.17.0])
 
 dnl Check for nacre
 dnl nacre's runtime API is not stable across releases (the I/O-source seam,

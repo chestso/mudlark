@@ -1,8 +1,8 @@
 ;; tests/practice.lisp - Tests for practice mode
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; Load practice.lisp (will use our mocks)
-(load "lisp/contrib/practice.lisp")
+(fs:load "lisp/contrib/practice.lisp")
 
 ;; Retry patterns have no defaults any more — they are user configuration.
 ;; Register the messages the hook is driven with below.

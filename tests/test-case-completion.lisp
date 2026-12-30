@@ -2,8 +2,8 @@
 ;;
 ;; Words with different case are stored as separate entries.
 ;; Lookup is case-insensitive but prioritizes case-exact prefix matches.
-(load "tests/test-helpers.lisp")
-(load "lisp/init.lisp")
+(fs:load "tests/test-helpers.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; ============================================================================
 ;; 1. Separate storage: each case variant is a distinct entry

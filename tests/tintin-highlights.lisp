@@ -1,5 +1,5 @@
 ;; tests/tintin-highlights.lisp - Tests for highlight pipeline
-(load "tests/test-loader.lisp")
+(fs:load "tests/test-loader.lisp")
 
 ;; ============================================================================
 ;; tintin-parse-ansi - plain text extraction

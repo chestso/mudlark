@@ -1,15 +1,15 @@
 ;; tests/bench-trie-insert.lisp - Benchmark trie insertion with real MUD payloads
 ;; Uses clean text extracted from telnet log RECV payloads.
 ;; Run: ./tests/run-test.sh tests/bench-trie-insert.lisp
-(load "tests/test-helpers.lisp")
-(load "lisp/init.lisp")
+(fs:load "tests/test-helpers.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; ============================================================================
 ;; File reading helper
 ;; ============================================================================
 (defun read-all (path)
   "Read entire file contents as a single string."
-  (let ((f (open path "r"))
+  (let ((f (fs:open path "r"))
         (acc ""))
     (do ((line (read-line f) (read-line f)))
       ((null? line) (close f) acc)

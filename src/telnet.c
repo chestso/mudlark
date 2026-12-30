@@ -72,35 +72,36 @@ static void get_timestamp_entry(char *buffer, size_t size)
 /* Open log file for telnet session */
 static int telnet_open_log(Telnet *t, const char *log_dir)
 {
+    Lisp *L = lisp_x_get_lisp();
     Environment *lisp_env = (Environment *)lisp_x_get_environment();
-    if (!lisp_env) {
+    if (!L || !lisp_env) {
         t->log_file = NULL;
         return 0;
     }
 
     /* Check if logging is enabled via Lisp variable */
     LispObject *enable_logging = env_lookup(
-        lisp_env, LISP_SYM_VAL(lisp_intern("*enable-telnet-logging*")));
+        lisp_env, LISP_SYM_VAL(lisp_intern(L, "*enable-telnet-logging*")));
     if (!enable_logging || enable_logging == NIL ||
         !lisp_is_truthy(enable_logging)) {
         t->log_file = NULL;
         return 0; /* Logging disabled */
     }
 
-    /* Expand log directory path (handles ~/...) using Lisp expand-path function
+    /* Expand log directory path (handles ~/...) using Lisp fs:expand
      */
     char expanded_dir[512];
     if (log_dir[0] == '~') {
-        /* Call Lisp (expand-path "~/...") to ensure consistent expansion logic */
+        /* Call Lisp (fs:expand "~/...") to ensure consistent expansion logic */
         char eval_buf[600];
-        snprintf(eval_buf, sizeof(eval_buf), "(expand-path \"%s\")", log_dir);
+        snprintf(eval_buf, sizeof(eval_buf), "(fs:expand \"%s\")", log_dir);
         LispObject *expanded_obj = lisp_x_try_eval_string(eval_buf);
 
         if (expanded_obj && LISP_TYPE(expanded_obj) == LISP_STRING) {
             snprintf(expanded_dir, sizeof(expanded_dir), "%s",
                      LISP_STR_VAL(expanded_obj));
         } else {
-            /* Fallback if expand-path fails */
+            /* Fallback if fs:expand fails */
             snprintf(expanded_dir, sizeof(expanded_dir), "%s", log_dir);
         }
     } else {
@@ -275,15 +276,16 @@ int telnet_connect(Telnet *t, const char *hostname, int port,
     /* Phase 2: Read timeout config from Lisp environment */
     int timeout_secs = 2;
     int max_retries = 5;
+    Lisp *L = lisp_x_get_lisp();
     Environment *env = (Environment *)lisp_x_get_environment();
-    if (env) {
+    if (L && env) {
         LispObject *timeout_obj =
-            env_lookup(env, LISP_SYM_VAL(lisp_intern("*connect-timeout*")));
+            env_lookup(env, LISP_SYM_VAL(lisp_intern(L, "*connect-timeout*")));
         if (timeout_obj && LISP_TYPE(timeout_obj) == LISP_INTEGER) {
             timeout_secs = (int)LISP_INT_VAL(timeout_obj);
         }
         LispObject *retries_obj =
-            env_lookup(env, LISP_SYM_VAL(lisp_intern("*connect-max-retries*")));
+            env_lookup(env, LISP_SYM_VAL(lisp_intern(L, "*connect-max-retries*")));
         if (retries_obj && LISP_TYPE(retries_obj) == LISP_INTEGER) {
             max_retries = (int)LISP_INT_VAL(retries_obj);
         }
@@ -386,22 +388,22 @@ int telnet_connect(Telnet *t, const char *hostname, int port,
     }
 
     /* Enable TCP keepalive if configured via Lisp variable */
-    if (env) {
+    if (L && env) {
         LispObject *enable_keepalive =
-            env_lookup(env, LISP_SYM_VAL(lisp_intern("*tcp-keepalive-enabled*")));
+            env_lookup(env, LISP_SYM_VAL(lisp_intern(L, "*tcp-keepalive-enabled*")));
         if (enable_keepalive && enable_keepalive != NIL &&
             lisp_is_truthy(enable_keepalive)) {
             int keepalive_time = 60;
             int keepalive_interval = 10;
 
             LispObject *time_obj =
-                env_lookup(env, LISP_SYM_VAL(lisp_intern("*tcp-keepalive-time*")));
+                env_lookup(env, LISP_SYM_VAL(lisp_intern(L, "*tcp-keepalive-time*")));
             if (time_obj && LISP_TYPE(time_obj) == LISP_INTEGER) {
                 keepalive_time = (int)LISP_INT_VAL(time_obj);
             }
 
             LispObject *interval_obj = env_lookup(
-                env, LISP_SYM_VAL(lisp_intern("*tcp-keepalive-interval*")));
+                env, LISP_SYM_VAL(lisp_intern(L, "*tcp-keepalive-interval*")));
             if (interval_obj && LISP_TYPE(interval_obj) == LISP_INTEGER) {
                 keepalive_interval = (int)LISP_INT_VAL(interval_obj);
             }
@@ -467,9 +469,9 @@ int telnet_connect(Telnet *t, const char *hostname, int port,
 
     /* Open log file if logging is enabled */
     const char *log_dir = "~/telnet-logs";
-    if (env) {
+    if (L && env) {
         LispObject *log_dir_obj =
-            env_lookup(env, LISP_SYM_VAL(lisp_intern("*telnet-log-directory*")));
+            env_lookup(env, LISP_SYM_VAL(lisp_intern(L, "*telnet-log-directory*")));
         if (log_dir_obj && LISP_TYPE(log_dir_obj) == LISP_STRING) {
             log_dir = LISP_STR_VAL(log_dir_obj);
         }

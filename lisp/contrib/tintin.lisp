@@ -218,7 +218,7 @@
 
 ;; Register --tintin / -t CLI handler for loading .tin config files
 (defun tintin-cli-read-handler (filename)
-  (let ((path (expand-path filename)))
+  (let ((path (fs:expand filename)))
     (let ((prev-aliases (hash-count *tintin-aliases*))
           (prev-highlights (hash-count *tintin-highlights*))
           (prev-actions (hash-count *tintin-actions*))

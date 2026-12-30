@@ -1,5 +1,5 @@
 ;; tests/tintin-speedwalk.lisp - Tests for speedwalk expansion
-(load "tests/test-loader.lisp")
+(fs:load "tests/test-loader.lisp")
 
 ;; Ensure speedwalk is enabled for tests
 (set! *tintin-speedwalk-enabled* #t)

@@ -235,6 +235,8 @@ static int testkit_recv_all(int fd, char *buf, int bufsize)
 
 #ifndef TESTKIT_NO_STUB_LISP
 void *lisp_x_get_environment(void) { return NULL; }
+struct Lisp;
+struct Lisp *lisp_x_get_lisp(void) { return NULL; }
 int lisp_x_get_color(const char *n, UiColor *out)
 {
     (void)n;

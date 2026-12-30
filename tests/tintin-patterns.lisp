@@ -1,5 +1,5 @@
 ;; tests/tintin-patterns.lisp - Tests for pattern matching system
-(load "tests/test-loader.lisp")
+(fs:load "tests/test-loader.lisp")
 
 ;; ============================================================================
 ;; tintin-pattern-to-regex - literal patterns

@@ -8,9 +8,9 @@
 ;; error triggered on lines like
 ;;     #act {Your trip} {x; trip}    with    #alias x where
 
-(load "tests/test-helpers.lisp")
-(defmacro load-system-file (name) `(load (string-append "lisp/contrib/" ,name)))
-(load "lisp/contrib/tintin.lisp")
+(fs:load "tests/test-helpers.lisp")
+(defmacro load-system-file (name) `(fs:load (string-append "lisp/contrib/" ,name)))
+(fs:load "lisp/contrib/tintin.lisp")
 (set! *tintin-speedwalk-enabled* #f)
 
 (define *echoed* '())

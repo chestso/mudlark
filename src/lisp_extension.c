@@ -39,6 +39,9 @@ static TuiRuntime *registered_runtime = NULL;
 /* Terminal echo callback */
 static TerminalEchoCallback echo_callback = NULL;
 
+/* The interpreter. One per process, shared by every session. */
+static Lisp *g_L = NULL;
+
 /* Pending telnet-send buffer: \0-separated strings flushed by event loop */
 static DynamicBuffer *pending_send_buf = NULL;
 static int pending_send_scheduled = 0;
@@ -207,7 +210,7 @@ static void apply_default_hooks_to_table(LispObject *hooks_table)
         return;
     }
     LispObject *defaults =
-        env_lookup(base, LISP_SYM_VAL(lisp_intern("*default-hooks*")));
+        env_lookup(base, LISP_SYM_VAL(lisp_intern(g_L, "*default-hooks*")));
     if (!defaults || defaults == NIL) {
         return;
     }
@@ -324,17 +327,17 @@ static char *strip_ansi_codes(const char *input, size_t len, size_t *out_len)
 }
 
 /* Builtin: strip-ansi - Remove ANSI escape sequences from text */
-static LispObject *builtin_strip_ansi(LispObject *args, Environment *env)
+static LispObject *builtin_strip_ansi(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("strip-ansi requires 1 argument");
+        return lisp_raise_error(L, "strip-ansi requires 1 argument");
     }
 
     LispObject *text_obj = lisp_car(args);
     if (LISP_TYPE(text_obj) != LISP_STRING) {
-        return lisp_raise_error("strip-ansi: argument must be a string");
+        return lisp_raise_error(L, "strip-ansi: argument must be a string");
     }
 
     const char *text = LISP_STR_VAL(text_obj);
@@ -350,7 +353,7 @@ static LispObject *builtin_strip_ansi(LispObject *args, Environment *env)
 }
 
 /* Builtin: terminal-echo - Output text to textview/stdout (local echo) */
-static LispObject *builtin_terminal_echo(LispObject *args, Environment *env)
+static LispObject *builtin_terminal_echo(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
@@ -360,7 +363,7 @@ static LispObject *builtin_terminal_echo(LispObject *args, Environment *env)
 
     LispObject *text_obj = lisp_car(args);
     if (LISP_TYPE(text_obj) != LISP_STRING) {
-        return lisp_raise_error("terminal-echo: argument must be a string");
+        return lisp_raise_error(L, "terminal-echo: argument must be a string");
     }
 
     const char *text = LISP_STR_VAL(text_obj);
@@ -386,19 +389,19 @@ static LispObject *builtin_terminal_echo(LispObject *args, Environment *env)
 }
 
 /* Builtin: telnet-send - Queue text for raw send via event loop */
-static LispObject *builtin_telnet_send(LispObject *args, Environment *env)
+static LispObject *builtin_telnet_send(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL)
-        return lisp_raise_error("telnet-send requires 1 argument");
+        return lisp_raise_error(L, "telnet-send requires 1 argument");
 
     LispObject *text_obj = lisp_car(args);
     if (LISP_TYPE(text_obj) != LISP_STRING)
-        return lisp_raise_error("telnet-send: argument must be a string");
+        return lisp_raise_error(L, "telnet-send: argument must be a string");
 
     if (!registered_runtime)
-        return lisp_raise_error("telnet-send: no runtime registered");
+        return lisp_raise_error(L, "telnet-send: no runtime registered");
 
     const char *text = LISP_STR_VAL(text_obj);
     dynamic_buffer_append(pending_send_buf, text, strlen(text));
@@ -427,19 +430,19 @@ static LispObject *sym_tc_bg_color = NULL;
  * window-size messages, the color tier from its capability profile, the
  * width model from the one it pinned at startup. mudlark keeps no second
  * detector to disagree with it. */
-static LispObject *builtin_termcap(LispObject *args, Environment *env)
+static LispObject *builtin_termcap(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
     extern int g_term_cols;
     extern int g_term_rows;
 
     if (args == NIL) {
-        return lisp_raise_error("termcap requires at least 1 argument");
+        return lisp_raise_error(L, "termcap requires at least 1 argument");
     }
 
     LispObject *key = lisp_car(args);
     if (LISP_TYPE(key) != LISP_SYMBOL) {
-        return lisp_raise_error("termcap: first argument must be a symbol");
+        return lisp_raise_error(L, "termcap: first argument must be a symbol");
     }
 
     args = lisp_cdr(args);
@@ -464,11 +467,11 @@ static LispObject *builtin_termcap(LispObject *args, Environment *env)
         LispObject *parts[3];
         for (int i = 0; i < 3; i++) {
             if (args == NIL)
-                return lisp_raise_error("termcap: fg-color/bg-color need r g b");
+                return lisp_raise_error(L, "termcap: fg-color/bg-color need r g b");
             parts[i] = lisp_car(args);
             args = lisp_cdr(args);
             if (LISP_TYPE(parts[i]) != LISP_INTEGER)
-                return lisp_raise_error("termcap: color args must be integers");
+                return lisp_raise_error(L, "termcap: color args must be integers");
         }
         color.r = (uint8_t)LISP_INT_VAL(parts[0]);
         color.g = (uint8_t)LISP_INT_VAL(parts[1]);
@@ -477,10 +480,10 @@ static LispObject *builtin_termcap(LispObject *args, Environment *env)
         if (args != NIL) {
             LispObject *slot_obj = lisp_car(args);
             if (LISP_TYPE(slot_obj) != LISP_INTEGER)
-                return lisp_raise_error("termcap: color slot must be an integer");
+                return lisp_raise_error(L, "termcap: color slot must be an integer");
             long slot = (long)LISP_INT_VAL(slot_obj);
             if (slot < 0 || slot > 15)
-                return lisp_raise_error("termcap: color slot must be 0-15");
+                return lisp_raise_error(L, "termcap: color slot must be 0-15");
             color.slot = (int8_t)slot;
         }
 
@@ -489,23 +492,23 @@ static LispObject *builtin_termcap(LispObject *args, Environment *env)
         return lisp_make_string(seq ? seq : "");
     }
 
-    return lisp_raise_error("termcap: unknown capability");
+    return lisp_raise_error(L, "termcap: unknown capability");
 }
 
 /* Forward declaration for load_lisp_system_file */
 static int load_lisp_system_file(const char *filename, Environment *env);
 
 /* Builtin: load-system-file - Load a Lisp file using standard search paths */
-static LispObject *builtin_load_system_file(LispObject *args,
+static LispObject *builtin_load_system_file(Lisp *L, LispObject *args,
                                             Environment *env)
 {
     if (args == NIL) {
-        return lisp_raise_error("load-system-file requires 1 argument");
+        return lisp_raise_error(L, "load-system-file requires 1 argument");
     }
 
     LispObject *filename_obj = lisp_car(args);
     if (LISP_TYPE(filename_obj) != LISP_STRING) {
-        return lisp_raise_error("load-system-file: argument must be a string");
+        return lisp_raise_error(L, "load-system-file: argument must be a string");
     }
 
     const char *filename = LISP_STR_VAL(filename_obj);
@@ -595,7 +598,7 @@ static int load_lisp_system_file(const char *filename, Environment *env)
         if (test) {
             fclose(test);
             LispObject *result = NULL;
-            if (lisp_try_load_file(search_paths[i], env, &result) != LISP_OK) {
+            if (lisp_try_load_file(g_L, search_paths[i], env, &result) != LISP_OK) {
                 log_lisp_signal("lisp", result, "Error loading %s",
                                 search_paths[i]);
             } else {
@@ -616,31 +619,31 @@ static LispObject *sym_log_warn = NULL;
 static LispObject *sym_log_error = NULL;
 
 /* Builtin: mudlark-log - Log a message with level and tag */
-static LispObject *builtin_mudlark_log(LispObject *args, Environment *env)
+static LispObject *builtin_mudlark_log(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL)
-        return lisp_raise_error("mudlark-log requires 3 arguments: level tag message");
+        return lisp_raise_error(L, "mudlark-log requires 3 arguments: level tag message");
 
     LispObject *level_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL)
-        return lisp_raise_error("mudlark-log requires 3 arguments: level tag message");
+        return lisp_raise_error(L, "mudlark-log requires 3 arguments: level tag message");
 
     LispObject *tag_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL)
-        return lisp_raise_error("mudlark-log requires 3 arguments: level tag message");
+        return lisp_raise_error(L, "mudlark-log requires 3 arguments: level tag message");
 
     LispObject *msg_obj = lisp_car(args);
 
     if (LISP_TYPE(level_obj) != LISP_SYMBOL)
-        return lisp_raise_error("mudlark-log: level must be a symbol");
+        return lisp_raise_error(L, "mudlark-log: level must be a symbol");
     if (LISP_TYPE(tag_obj) != LISP_STRING)
-        return lisp_raise_error("mudlark-log: tag must be a string");
+        return lisp_raise_error(L, "mudlark-log: tag must be a string");
     if (LISP_TYPE(msg_obj) != LISP_STRING)
-        return lisp_raise_error("mudlark-log: message must be a string");
+        return lisp_raise_error(L, "mudlark-log: message must be a string");
 
     LogLevel level;
     if (level_obj == sym_log_debug)
@@ -652,24 +655,24 @@ static LispObject *builtin_mudlark_log(LispObject *args, Environment *env)
     else if (level_obj == sym_log_error)
         level = LOG_ERROR;
     else
-        return lisp_raise_error(
-            "mudlark-log: level must be 'debug, 'info, 'warn, or 'error");
+        return lisp_raise_error(L,
+                                "mudlark-log: level must be 'debug, 'info, 'warn, or 'error");
 
     mudlark_log(level, LISP_STR_VAL(tag_obj), "%s", LISP_STR_VAL(msg_obj));
     return NIL;
 }
 
 /* Builtin: set-log-filter - Set log filter at runtime */
-static LispObject *builtin_set_log_filter(LispObject *args, Environment *env)
+static LispObject *builtin_set_log_filter(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL)
-        return lisp_raise_error("set-log-filter requires 1 argument");
+        return lisp_raise_error(L, "set-log-filter requires 1 argument");
 
     LispObject *spec_obj = lisp_car(args);
     if (LISP_TYPE(spec_obj) != LISP_STRING)
-        return lisp_raise_error("set-log-filter: argument must be a string");
+        return lisp_raise_error(L, "set-log-filter: argument must be a string");
 
     mudlark_log_set_filter(LISP_STR_VAL(spec_obj));
     return NIL;
@@ -679,7 +682,7 @@ static LispObject *builtin_set_log_filter(LispObject *args, Environment *env)
  * the divider above the textinput. (set-status) or (set-status "") clears
  * it. A status set from a loop callback (a hook, a timer) is painted at
  * the bottom of that same iteration. */
-static LispObject *builtin_set_status(LispObject *args, Environment *env)
+static LispObject *builtin_set_status(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
@@ -698,7 +701,7 @@ static LispObject *builtin_set_status(LispObject *args, Environment *env)
         return NIL;
     }
     if (LISP_TYPE(text_obj) != LISP_STRING) {
-        return lisp_raise_error("set-status: argument must be a string or nil");
+        return lisp_raise_error(L, "set-status: argument must be a string or nil");
     }
 
     telnet_app_set_status_text(registered_status_sink, LISP_STR_VAL(text_obj));
@@ -710,22 +713,22 @@ static LispObject *builtin_set_status(LispObject *args, Environment *env)
  * ======================================================================== */
 
 /* Builtin: (telnet-session-create "name") -> session id */
-static LispObject *builtin_session_create(LispObject *args, Environment *env)
+static LispObject *builtin_session_create(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("telnet-session-create requires 1 argument");
+        return lisp_raise_error(L, "telnet-session-create requires 1 argument");
     }
 
     LispObject *name_obj = lisp_car(args);
     if (LISP_TYPE(name_obj) != LISP_STRING) {
-        return lisp_raise_error("telnet-session-create: argument must be a string");
+        return lisp_raise_error(L, "telnet-session-create: argument must be a string");
     }
 
     Session *s = session_create(LISP_STR_VAL(name_obj));
     if (!s) {
-        return lisp_raise_error("telnet-session-create: failed to create session");
+        return lisp_raise_error(L, "telnet-session-create: failed to create session");
     }
 
     /* Populate session's hooks table from defaults */
@@ -742,7 +745,7 @@ static LispObject *builtin_session_create(LispObject *args, Environment *env)
 }
 
 /* Builtin: (telnet-session-list) -> list of (id . "name") pairs */
-static LispObject *builtin_session_list(LispObject *args, Environment *env)
+static LispObject *builtin_session_list(Lisp *L, LispObject *args, Environment *env)
 {
     (void)args;
     (void)env;
@@ -764,7 +767,7 @@ static LispObject *builtin_session_list(LispObject *args, Environment *env)
 }
 
 /* Builtin: (telnet-session-current) -> current session id */
-static LispObject *builtin_session_current(LispObject *args, Environment *env)
+static LispObject *builtin_session_current(Lisp *L, LispObject *args, Environment *env)
 {
     (void)args;
     (void)env;
@@ -777,24 +780,24 @@ static LispObject *builtin_session_current(LispObject *args, Environment *env)
 }
 
 /* Builtin: (telnet-session-switch id) -> t or error */
-static LispObject *builtin_session_switch(LispObject *args, Environment *env)
+static LispObject *builtin_session_switch(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("telnet-session-switch requires 1 argument");
+        return lisp_raise_error(L, "telnet-session-switch requires 1 argument");
     }
 
     LispObject *id_obj = lisp_car(args);
     if (LISP_TYPE(id_obj) != LISP_INTEGER) {
-        return lisp_raise_error(
-            "telnet-session-switch: argument must be an integer");
+        return lisp_raise_error(L,
+                                "telnet-session-switch: argument must be an integer");
     }
 
     int id = (int)LISP_INT_VAL(id_obj);
     Session *s = session_find_by_id(id);
     if (!s) {
-        return lisp_raise_error("telnet-session-switch: no session with that id");
+        return lisp_raise_error(L, "telnet-session-switch: no session with that id");
     }
 
     session_set_current(s);
@@ -803,7 +806,7 @@ static LispObject *builtin_session_switch(LispObject *args, Environment *env)
 }
 
 /* Builtin: (telnet-session-name) or (telnet-session-name id) -> name string */
-static LispObject *builtin_session_name(LispObject *args, Environment *env)
+static LispObject *builtin_session_name(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
@@ -813,8 +816,8 @@ static LispObject *builtin_session_name(LispObject *args, Environment *env)
     } else {
         LispObject *id_obj = lisp_car(args);
         if (LISP_TYPE(id_obj) != LISP_INTEGER) {
-            return lisp_raise_error(
-                "telnet-session-name: argument must be an integer");
+            return lisp_raise_error(L,
+                                    "telnet-session-name: argument must be an integer");
         }
         s = session_find_by_id((int)LISP_INT_VAL(id_obj));
     }
@@ -826,18 +829,18 @@ static LispObject *builtin_session_name(LispObject *args, Environment *env)
 }
 
 /* Builtin: (telnet-session-destroy id) -> t or error */
-static LispObject *builtin_session_destroy(LispObject *args, Environment *env)
+static LispObject *builtin_session_destroy(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("telnet-session-destroy requires 1 argument");
+        return lisp_raise_error(L, "telnet-session-destroy requires 1 argument");
     }
 
     LispObject *id_obj = lisp_car(args);
     if (LISP_TYPE(id_obj) != LISP_INTEGER) {
-        return lisp_raise_error(
-            "telnet-session-destroy: argument must be an integer");
+        return lisp_raise_error(L,
+                                "telnet-session-destroy: argument must be an integer");
     }
 
     int id = (int)LISP_INT_VAL(id_obj);
@@ -850,8 +853,8 @@ static LispObject *builtin_session_destroy(LispObject *args, Environment *env)
 
     int result = session_destroy(id);
     if (result < 0) {
-        return lisp_raise_error(
-            "telnet-session-destroy: failed (not found or current session)");
+        return lisp_raise_error(L,
+                                "telnet-session-destroy: failed (not found or current session)");
     }
 
     if (echo_callback) {
@@ -866,35 +869,35 @@ static LispObject *builtin_session_destroy(LispObject *args, Environment *env)
  * ======================================================================== */
 
 /* Builtin: (add-hook 'hook-name fn) or (add-hook 'hook-name fn priority) */
-static LispObject *builtin_add_hook(LispObject *args, Environment *env)
+static LispObject *builtin_add_hook(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("add-hook requires at least 2 arguments");
+        return lisp_raise_error(L, "add-hook requires at least 2 arguments");
     }
 
     LispObject *name_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL) {
-        return lisp_raise_error("add-hook requires at least 2 arguments");
+        return lisp_raise_error(L, "add-hook requires at least 2 arguments");
     }
 
     LispObject *fn_obj = lisp_car(args);
     args = lisp_cdr(args);
 
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("add-hook: first argument must be a symbol");
+        return lisp_raise_error(L, "add-hook: first argument must be a symbol");
     }
     if (LISP_TYPE(fn_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("add-hook: second argument must be a symbol");
+        return lisp_raise_error(L, "add-hook: second argument must be a symbol");
     }
 
     int priority = 50;
     if (args != NIL) {
         LispObject *prio_obj = lisp_car(args);
         if (LISP_TYPE(prio_obj) != LISP_INTEGER) {
-            return lisp_raise_error("add-hook: priority must be an integer");
+            return lisp_raise_error(L, "add-hook: priority must be an integer");
         }
         priority = (int)LISP_INT_VAL(prio_obj);
     }
@@ -905,9 +908,9 @@ static LispObject *builtin_add_hook(LispObject *args, Environment *env)
          * *default-hooks* in base_env as (name-string fn . priority) */
         Environment *base = session_get_base_env();
         if (!base) {
-            return lisp_raise_error("add-hook: no base environment");
+            return lisp_raise_error(L, "add-hook: no base environment");
         }
-        Symbol *default_hooks_sym = LISP_SYM_VAL(lisp_intern("*default-hooks*"));
+        Symbol *default_hooks_sym = LISP_SYM_VAL(lisp_intern(L, "*default-hooks*"));
         LispObject *defaults = env_lookup(base, default_hooks_sym);
         if (!defaults) {
             defaults = NIL;
@@ -917,7 +920,7 @@ static LispObject *builtin_add_hook(LispObject *args, Environment *env)
             lisp_make_cons(fn_obj, lisp_make_integer(priority));
         LispObject *triple = lisp_make_cons(name_str, fn_and_prio);
         defaults = lisp_make_cons(triple, defaults);
-        env_set(base, default_hooks_sym, defaults);
+        env_set_symbol(base, default_hooks_sym, defaults);
         return NIL;
     }
 
@@ -934,32 +937,32 @@ static LispObject *builtin_add_hook(LispObject *args, Environment *env)
 }
 
 /* Builtin: (remove-hook 'hook-name fn) */
-static LispObject *builtin_remove_hook(LispObject *args, Environment *env)
+static LispObject *builtin_remove_hook(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("remove-hook requires 2 arguments");
+        return lisp_raise_error(L, "remove-hook requires 2 arguments");
     }
 
     LispObject *name_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL) {
-        return lisp_raise_error("remove-hook requires 2 arguments");
+        return lisp_raise_error(L, "remove-hook requires 2 arguments");
     }
 
     LispObject *fn_obj = lisp_car(args);
 
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("remove-hook: first argument must be a symbol");
+        return lisp_raise_error(L, "remove-hook: first argument must be a symbol");
     }
     if (LISP_TYPE(fn_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("remove-hook: second argument must be a symbol");
+        return lisp_raise_error(L, "remove-hook: second argument must be a symbol");
     }
 
     LispObject *hooks_table = get_session_hooks();
     if (!hooks_table) {
-        return lisp_raise_error("remove-hook: no current session");
+        return lisp_raise_error(L, "remove-hook: no current session");
     }
 
     struct HashEntry *he = hash_table_get_entry(hooks_table, name_obj);
@@ -973,22 +976,22 @@ static LispObject *builtin_remove_hook(LispObject *args, Environment *env)
 }
 
 /* Builtin: (clear-hook 'hook-name) — remove all handlers from a hook */
-static LispObject *builtin_clear_hook(LispObject *args, Environment *env)
+static LispObject *builtin_clear_hook(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
 
     if (args == NIL) {
-        return lisp_raise_error("clear-hook requires 1 argument");
+        return lisp_raise_error(L, "clear-hook requires 1 argument");
     }
 
     LispObject *name_obj = lisp_car(args);
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("clear-hook: argument must be a symbol");
+        return lisp_raise_error(L, "clear-hook: argument must be a symbol");
     }
 
     LispObject *hooks_table = get_session_hooks();
     if (!hooks_table) {
-        return lisp_raise_error("clear-hook: no current session");
+        return lisp_raise_error(L, "clear-hook: no current session");
     }
 
     hash_table_set_entry(hooks_table, name_obj, NIL);
@@ -996,17 +999,17 @@ static LispObject *builtin_clear_hook(LispObject *args, Environment *env)
 }
 
 /* Builtin: (run-hook 'hook-name &rest args) */
-static LispObject *builtin_run_hook(LispObject *args, Environment *env)
+static LispObject *builtin_run_hook(Lisp *L, LispObject *args, Environment *env)
 {
     if (args == NIL) {
-        return lisp_raise_error("run-hook requires at least 1 argument");
+        return lisp_raise_error(L, "run-hook requires at least 1 argument");
     }
 
     LispObject *name_obj = lisp_car(args);
     LispObject *hook_args = lisp_cdr(args);
 
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("run-hook: first argument must be a symbol");
+        return lisp_raise_error(L, "run-hook: first argument must be a symbol");
     }
 
     LispObject *hooks_table = get_session_hooks();
@@ -1045,7 +1048,7 @@ static LispObject *builtin_run_hook(LispObject *args, Environment *env)
         /* Protected per handler: a handler that signals must not abort the
          * remaining handlers (nor the enclosing event-loop callback). */
         LispObject *result = NULL;
-        if (lisp_try_eval(call, env, &result) != LISP_OK) {
+        if (lisp_try_eval(L, call, env, &result) != LISP_OK) {
             log_lisp_signal("hooks", result, "run-hook %s", name);
         }
 
@@ -1059,22 +1062,22 @@ static LispObject *builtin_run_hook(LispObject *args, Environment *env)
  * Calls every handler with the original value (not chained).
  * Returns nil if any handler returned nil, otherwise the original value.
  * All handlers are always called (no short-circuit). */
-static LispObject *builtin_run_filter_hook(LispObject *args, Environment *env)
+static LispObject *builtin_run_filter_hook(Lisp *L, LispObject *args, Environment *env)
 {
     if (args == NIL) {
-        return lisp_raise_error("run-filter-hook requires 2 arguments");
+        return lisp_raise_error(L, "run-filter-hook requires 2 arguments");
     }
 
     LispObject *name_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL) {
-        return lisp_raise_error("run-filter-hook requires 2 arguments");
+        return lisp_raise_error(L, "run-filter-hook requires 2 arguments");
     }
 
     LispObject *value = lisp_car(args);
 
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error("run-filter-hook: first argument must be a symbol");
+        return lisp_raise_error(L, "run-filter-hook: first argument must be a symbol");
     }
 
     LispObject *hooks_table = get_session_hooks();
@@ -1113,7 +1116,7 @@ static LispObject *builtin_run_filter_hook(LispObject *args, Environment *env)
         LispObject *call_args = lisp_make_cons(value, NIL);
         LispObject *call = lisp_make_cons(fn, call_args);
         LispObject *result = NULL;
-        if (lisp_try_eval(call, env, &result) != LISP_OK) {
+        if (lisp_try_eval(L, call, env, &result) != LISP_OK) {
             log_lisp_signal("hooks", result, "run-filter-hook %s", name);
         } else if (!result || result == NIL) {
             consumed = 1;
@@ -1126,24 +1129,24 @@ static LispObject *builtin_run_filter_hook(LispObject *args, Environment *env)
 }
 
 /* Builtin: (run-transform-hook 'hook-name initial-value) */
-static LispObject *builtin_run_transform_hook(LispObject *args,
+static LispObject *builtin_run_transform_hook(Lisp *L, LispObject *args,
                                               Environment *env)
 {
     if (args == NIL) {
-        return lisp_raise_error("run-transform-hook requires 2 arguments");
+        return lisp_raise_error(L, "run-transform-hook requires 2 arguments");
     }
 
     LispObject *name_obj = lisp_car(args);
     args = lisp_cdr(args);
     if (args == NIL) {
-        return lisp_raise_error("run-transform-hook requires 2 arguments");
+        return lisp_raise_error(L, "run-transform-hook requires 2 arguments");
     }
 
     LispObject *value = lisp_car(args);
 
     if (LISP_TYPE(name_obj) != LISP_SYMBOL) {
-        return lisp_raise_error(
-            "run-transform-hook: first argument must be a symbol");
+        return lisp_raise_error(L,
+                                "run-transform-hook: first argument must be a symbol");
     }
 
     LispObject *hooks_table = get_session_hooks();
@@ -1187,7 +1190,7 @@ static LispObject *builtin_run_transform_hook(LispObject *args,
                 LispObject *call_args = lisp_make_cons(item, NIL);
                 LispObject *call = lisp_make_cons(fn, call_args);
                 LispObject *result = NULL;
-                if (lisp_try_eval(call, env, &result) != LISP_OK) {
+                if (lisp_try_eval(L, call, env, &result) != LISP_OK) {
                     log_lisp_signal("hooks", result,
                                     "run-transform-hook %s", name);
                     /* On error, keep original element */
@@ -1219,7 +1222,7 @@ static LispObject *builtin_run_transform_hook(LispObject *args,
             LispObject *call_args = lisp_make_cons(value, NIL);
             LispObject *call = lisp_make_cons(fn, call_args);
             LispObject *result = NULL;
-            if (lisp_try_eval(call, env, &result) != LISP_OK) {
+            if (lisp_try_eval(L, call, env, &result) != LISP_OK) {
                 log_lisp_signal("hooks", result, "run-transform-hook %s",
                                 name);
                 /* On error, keep previous value */
@@ -1234,10 +1237,12 @@ static LispObject *builtin_run_transform_hook(LispObject *args,
     return value;
 }
 
-/* Helper: register a builtin using interned symbol */
-#define REG(name, func)                              \
-    env_define(env, LISP_SYM_VAL(lisp_intern(name)), \
-               lisp_make_builtin(func, name), pkg_core)
+/* Helper: register a builtin in the core package with its docstring */
+#define REG_DOC(name, func, doc)                            \
+    lisp_package_define(lisp_core_package(L),               \
+                        LISP_SYM_VAL(lisp_intern(L, name)), \
+                        lisp_make_builtin(func, name), doc)
+#define REG(name, func) REG_DOC(name, func, NULL)
 
 /* Send a hook result (string or list of strings) to telnet */
 void lisp_x_send_hook_result(LispObject *result, Telnet *telnet)
@@ -1298,20 +1303,20 @@ static TuiMsg send_input_callback(void *data)
 /* Builtin: send-input - Queue text for processing through the input pipeline.
  * Async: returns immediately, event loop processes on next iteration.
  * Does NOT affect text input history or state. */
-static LispObject *builtin_send_input(LispObject *args, Environment *env)
+static LispObject *builtin_send_input(Lisp *L, LispObject *args, Environment *env)
 {
     (void)env;
     if (args == NIL)
-        return lisp_raise_error("send-input requires a string argument");
+        return lisp_raise_error(L, "send-input requires a string argument");
     LispObject *text_obj = lisp_car(args);
     if (!text_obj || LISP_TYPE(text_obj) != LISP_STRING)
-        return lisp_raise_error("send-input: argument must be a string");
+        return lisp_raise_error(L, "send-input: argument must be a string");
     if (!registered_runtime)
-        return lisp_raise_error("send-input: no runtime registered");
+        return lisp_raise_error(L, "send-input: no runtime registered");
 
     char *text = strdup(LISP_STR_VAL(text_obj));
     if (!text)
-        return lisp_raise_error("send-input: out of memory");
+        return lisp_raise_error(L, "send-input: out of memory");
 
     tui_runtime_schedule(registered_runtime,
                          tui_cmd_custom(send_input_callback, text, free));
@@ -1323,7 +1328,7 @@ static LispObject *builtin_send_input(LispObject *args, Environment *env)
  * short-flag: single char string (e.g., "t") or nil
  * long-flag: long name string (e.g., "tintin")
  * handler-fn: symbol naming the handler function */
-static LispObject *builtin_register_cli_handler(LispObject *args,
+static LispObject *builtin_register_cli_handler(Lisp *L, LispObject *args,
                                                 Environment *env)
 {
     (void)env;
@@ -1337,7 +1342,7 @@ static LispObject *builtin_register_cli_handler(LispObject *args,
     LispObject *handler = lisp_car(lisp_cdr(lisp_cdr(args)));
 
     if (!handler || LISP_TYPE(handler) != LISP_SYMBOL) {
-        return lisp_raise_error("register-cli-handler: handler must be a symbol");
+        return lisp_raise_error(L, "register-cli-handler: handler must be a symbol");
     }
 
     /* Register long flag */
@@ -1409,7 +1414,7 @@ int lisp_x_dispatch_cli_args(void)
         LispObject *value_arg = lisp_make_string(arg->value);
         LispObject *value_args = lisp_make_cons(value_arg, NIL);
         LispObject *result = NULL;
-        if (lisp_try_apply(handler_fn, value_args, env, &result) != LISP_OK) {
+        if (lisp_try_apply(g_L, handler_fn, value_args, env, &result) != LISP_OK) {
             log_lisp_signal("cli", result, "Error handling --%s", arg->flag);
             errors++;
         }
@@ -1425,45 +1430,44 @@ int lisp_x_dispatch_cli_args(void)
 }
 
 /* Register all builtins on the given environment */
-static void register_builtins(Environment *env)
+static void register_builtins(Lisp *L, Environment *env)
 {
+    (void)env;
     REG("strip-ansi", builtin_strip_ansi);
     REG("terminal-echo", builtin_terminal_echo);
     REG("telnet-send", builtin_telnet_send);
     REG("send-input", builtin_send_input);
 
     /* Terminal capability builtin */
-    lisp_set_docstring(
-        "termcap",
-        "Query terminal capabilities.\n"
-        "\n"
-        "Usage:\n"
-        "- `(termcap 'cols)` - terminal width\n"
-        "- `(termcap 'rows)` - terminal height\n"
-        "- `(termcap 'width-model)` - cell-width model nacre pinned (\"grid\", \"wcwidth\", \"uts51\", \"kitty\")\n"
-        "- `(termcap 'truecolor?)` - t if the terminal can show 24-bit color\n"
-        "- `(termcap 'reset)` - SGR reset escape sequence\n"
-        "- `(termcap 'fg-color r g b [slot])` - foreground color escape sequence\n"
-        "- `(termcap 'bg-color r g b [slot])` - background color escape sequence");
-    REG("termcap", builtin_termcap);
+    REG_DOC("termcap", builtin_termcap,
+            "Query terminal capabilities.\n"
+            "\n"
+            "Usage:\n"
+            "- `(termcap 'cols)` - terminal width\n"
+            "- `(termcap 'rows)` - terminal height\n"
+            "- `(termcap 'width-model)` - cell-width model nacre pinned (\"grid\", \"wcwidth\", \"uts51\", \"kitty\")\n"
+            "- `(termcap 'truecolor?)` - t if the terminal can show 24-bit color\n"
+            "- `(termcap 'reset)` - SGR reset escape sequence\n"
+            "- `(termcap 'fg-color r g b [slot])` - foreground color escape sequence\n"
+            "- `(termcap 'bg-color r g b [slot])` - background color escape sequence");
 
     /* System file loader (uses standard search paths) */
     REG("load-system-file", builtin_load_system_file);
 
     /* Intern termcap symbols for pointer comparison */
-    sym_tc_cols = lisp_intern("cols");
-    sym_tc_rows = lisp_intern("rows");
-    sym_tc_width_model = lisp_intern("width-model");
-    sym_tc_truecolor = lisp_intern("truecolor?");
-    sym_tc_reset = lisp_intern("reset");
-    sym_tc_fg_color = lisp_intern("fg-color");
-    sym_tc_bg_color = lisp_intern("bg-color");
+    sym_tc_cols = lisp_intern(L, "cols");
+    sym_tc_rows = lisp_intern(L, "rows");
+    sym_tc_width_model = lisp_intern(L, "width-model");
+    sym_tc_truecolor = lisp_intern(L, "truecolor?");
+    sym_tc_reset = lisp_intern(L, "reset");
+    sym_tc_fg_color = lisp_intern(L, "fg-color");
+    sym_tc_bg_color = lisp_intern(L, "bg-color");
 
     /* Intern log level symbols for pointer comparison in mudlark-log */
-    sym_log_debug = lisp_intern("debug");
-    sym_log_info = lisp_intern("info");
-    sym_log_warn = lisp_intern("warn");
-    sym_log_error = lisp_intern("error");
+    sym_log_debug = lisp_intern(L, "debug");
+    sym_log_info = lisp_intern(L, "info");
+    sym_log_warn = lisp_intern(L, "warn");
+    sym_log_error = lisp_intern(L, "error");
 
     /* Logging builtins */
     REG("mudlark-log", builtin_mudlark_log);
@@ -1473,16 +1477,15 @@ static void register_builtins(Environment *env)
      * the top divider above the textinput. The mode registry in Lisp
      * (status-mode-set / status-mode-remove) composes entries and calls
      * this. */
-    lisp_set_docstring("set-status",
-                       "Set the right-aligned status string in the top divider.\n"
-                       "\n"
-                       "Usage: (set-status \"text\")\n"
-                       "       (set-status)        ; clear\n"
-                       "       (set-status nil)    ; clear\n"
-                       "\n"
-                       "Raw API. Use status-mode-set / status-mode-remove for\n"
-                       "the higher-level mode registry.");
-    REG("set-status", builtin_set_status);
+    REG_DOC("set-status", builtin_set_status,
+            "Set the right-aligned status string in the top divider.\n"
+            "\n"
+            "Usage: (set-status \"text\")\n"
+            "       (set-status)        ; clear\n"
+            "       (set-status nil)    ; clear\n"
+            "\n"
+            "Raw API. Use status-mode-set / status-mode-remove for\n"
+            "the higher-level mode registry.");
 
     /* Session management builtins */
     REG("telnet-session-create", builtin_session_create);
@@ -1505,20 +1508,30 @@ static void register_builtins(Environment *env)
 }
 
 #undef REG
+#undef REG_DOC
 
 /* Initialize Lisp interpreter and environment */
 int lisp_x_init(void)
 {
-    Environment *base_env = lisp_init();
-    if (!base_env) {
+    g_L = lisp_new();
+    if (!g_L) {
         mudlark_log(LOG_ERROR, "lisp", "Failed to initialize Lisp interpreter");
         return -1;
     }
 
+    /* Grants: mudlark scripts use files (TinTin read/write, ~ expansion),
+     * environment variables and terminal primitives. */
+    lisp_register_fs(g_L);
+    lisp_register_os(g_L);
+    lisp_register_tty(g_L);
+
+    Environment *base_env = lisp_env(g_L);
+
     /* Initialize session manager with base environment */
     if (session_manager_init(base_env) < 0) {
         mudlark_log(LOG_ERROR, "lisp", "Failed to initialize session manager");
-        lisp_cleanup();
+        lisp_free(g_L);
+        g_L = NULL;
         return -1;
     }
 
@@ -1535,39 +1548,22 @@ int lisp_x_init(void)
         return -1;
     }
 
-    /* Register all builtins on the base environment */
-    register_builtins(base_env);
+    /* Register all builtins in the core package */
+    register_builtins(g_L, base_env);
 
     /* Version string accessible from Lisp */
-    env_define(base_env, LISP_SYM_VAL(lisp_intern("*version*")),
-               lisp_make_string(MUDLARK_VERSION), pkg_core);
+    env_define(base_env, LISP_SYM_VAL(lisp_intern(g_L, "*version*")),
+               lisp_make_string(MUDLARK_VERSION), pkg_user);
 
-    /* Initialize *default-hooks* in base env (collects hooks registered
-     * during init.lisp before any session exists) */
-    env_define(base_env, LISP_SYM_VAL(lisp_intern("*default-hooks*")), NIL,
-               pkg_core);
+    /* Initialize *default-hooks* in the user package (collects hooks
+     * registered during init.lisp before any session exists) */
+    env_define(base_env, LISP_SYM_VAL(lisp_intern(g_L, "*default-hooks*")), NIL,
+               pkg_user);
 
     /* Default session is created later in lisp_x_load_init() once the
      * TUI is ready, so echo_callback can display the creation message */
 
     return 0;
-}
-
-/* Derive package name from filepath: strip directory and .lisp extension */
-static const char *derive_package_name(const char *filepath, char *buf,
-                                       size_t bufsize)
-{
-    const char *base = strrchr(filepath, '/');
-    base = base ? base + 1 : filepath;
-
-    const char *dot = strrchr(base, '.');
-    size_t len = dot ? (size_t)(dot - base) : strlen(base);
-    if (len >= bufsize)
-        len = bufsize - 1;
-
-    memcpy(buf, base, len);
-    buf[len] = '\0';
-    return buf;
 }
 
 /* Load additional Lisp file into the current session environment */
@@ -1587,18 +1583,17 @@ int lisp_x_load_file(const char *filepath)
         effective_path = normalized;
     }
 
-    /* Derive package name from filename and set *package* */
-    char pkg_name[256];
-    derive_package_name(effective_path, pkg_name, sizeof(pkg_name));
-    LispObject *saved_pkg = env_lookup(env, LISP_SYM_VAL(sym_star_package_star));
-    env_set(env, LISP_SYM_VAL(sym_star_package_star), lisp_intern(pkg_name));
+    /* Scripts load in the user package, where init.lisp and the hooks
+     * live. Save *package* so an in-package in the file does not leak. */
+    LispObject *saved_pkg =
+        env_lookup(env, LISP_SYM_VAL(sym_star_package_star));
 
     int ret;
 
     /* If path is absolute, load directly */
     if (path_is_absolute(effective_path)) {
         LispObject *result = NULL;
-        if (lisp_try_load_file(effective_path, env, &result) != LISP_OK) {
+        if (lisp_try_load_file(g_L, effective_path, env, &result) != LISP_OK) {
             log_lisp_signal("lisp", result, "Error loading %s", filepath);
             ret = -1;
         } else {
@@ -1655,7 +1650,10 @@ void lisp_x_cleanup(void)
     /* Cleanup all sessions and base environment */
     session_manager_cleanup();
 
-    lisp_cleanup();
+    if (g_L) {
+        lisp_free(g_L);
+        g_L = NULL;
+    }
 }
 
 /* Call telnet-input-hook with stripped ANSI text */
@@ -1675,7 +1673,7 @@ void lisp_x_call_telnet_input_hook(const char *text, size_t len)
     }
 
     LispObject *hook =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("telnet-input-hook")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "telnet-input-hook")));
     if (!lisp_is_callable(hook)) {
         mudlark_log(LOG_DEBUG, "hooks", "input-hook: hook not found or wrong type");
         return;
@@ -1694,7 +1692,7 @@ void lisp_x_call_telnet_input_hook(const char *text, size_t len)
     volatile LispObject *call_expr = lisp_make_cons(hook, (LispObject *)args);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call_expr, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call_expr, env, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "telnet-input-hook");
     }
 }
@@ -1709,7 +1707,7 @@ int lisp_x_call_user_input_hook(const char *text, size_t len)
     }
 
     LispObject *hook =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("user-input-hook")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "user-input-hook")));
     if (!lisp_is_callable(hook)) {
         mudlark_log(LOG_DEBUG, "hooks",
                     "user-input-hook: hook not found or wrong type");
@@ -1729,7 +1727,7 @@ int lisp_x_call_user_input_hook(const char *text, size_t len)
     volatile LispObject *call_expr = lisp_make_cons(hook, (LispObject *)args);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call_expr, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call_expr, env, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "user-input-hook");
         return 0;
     }
@@ -1745,14 +1743,14 @@ void lisp_x_run_timers(void)
     if (!env)
         return;
 
-    LispObject *fn = env_lookup(env, LISP_SYM_VAL(lisp_intern("run-timers")));
+    LispObject *fn = env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "run-timers")));
     if (!lisp_is_callable(fn))
         return;
 
     volatile LispObject *call = lisp_make_cons(fn, NIL);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call, env, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "run-timers");
     }
 }
@@ -1766,7 +1764,7 @@ int lisp_x_next_timer_ms(void)
         return -1;
 
     LispObject *cached =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("*timer-next-fire-ms*")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "*timer-next-fire-ms*")));
     if (!cached || cached == NIL)
         return -1;
 
@@ -1802,7 +1800,7 @@ const char *lisp_x_call_telnet_input_transform_hook(const char *text,
     }
 
     LispObject *hook = env_lookup(
-        env, LISP_SYM_VAL(lisp_intern("telnet-input-transform-hook")));
+        env, LISP_SYM_VAL(lisp_intern(g_L, "telnet-input-transform-hook")));
     if (!lisp_is_callable(hook)) {
         *out_len = len;
         return text;
@@ -1825,7 +1823,7 @@ const char *lisp_x_call_telnet_input_transform_hook(const char *text,
     volatile LispObject *call_expr = lisp_make_cons(hook, (LispObject *)args);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call_expr, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call_expr, env, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "telnet-input-transform-hook");
         *out_len = len;
         return text;
@@ -1860,7 +1858,7 @@ LispObject *lisp_x_call_user_input_transform_hook(const char *text)
     }
 
     LispObject *hook = env_lookup(
-        env, LISP_SYM_VAL(lisp_intern("user-input-transform-hook")));
+        env, LISP_SYM_VAL(lisp_intern(g_L, "user-input-transform-hook")));
     if (!lisp_is_callable(hook)) {
         return lisp_make_string(text);
     }
@@ -1874,7 +1872,7 @@ LispObject *lisp_x_call_user_input_transform_hook(const char *text)
     volatile LispObject *call_expr = lisp_make_cons(hook, (LispObject *)args);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call_expr, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call_expr, env, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "user-input-transform-hook");
         if (text && text[0] == '#') {
             return lisp_make_string("");
@@ -1894,7 +1892,7 @@ int lisp_x_get_input_history_size(void)
     }
 
     LispObject *value =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("*input-history-size*")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "*input-history-size*")));
     if (value && LISP_TYPE(value) == LISP_INTEGER) {
         int size = (int)LISP_INT_VAL(value);
         if (size > 0) {
@@ -1922,6 +1920,9 @@ void lisp_x_register_status_sink(TelnetAppModel *app)
 /* Get lisp environment (base env, shared across all sessions) */
 void *lisp_x_get_environment(void) { return get_current_env(); }
 
+/* Get the interpreter (shared across all sessions) */
+Lisp *lisp_x_get_lisp(void) { return g_L; }
+
 /* Evaluate CODE in the current environment, from C.
  *
  * A protected seam: ditty signals by unwinding to the innermost
@@ -1937,7 +1938,7 @@ LispObject *lisp_x_try_eval_string(const char *code)
         return NULL;
 
     LispObject *result = NULL;
-    if (lisp_try_eval_string(code, env, &result) != LISP_OK) {
+    if (lisp_try_eval_string(g_L, code, &result) != LISP_OK) {
         log_lisp_signal("lisp", result, "eval %s", code);
         return NULL;
     }
@@ -1956,7 +1957,7 @@ int lisp_x_eval_and_echo(const char *code, DynamicBuffer *buf)
 
     /* Evaluate */
     LispObject *result = NULL;
-    LispStatus status = lisp_try_eval_string(code, env, &result);
+    LispStatus status = lisp_try_eval_string(g_L, code, &result);
 
     if (status != LISP_OK) {
         dynamic_buffer_append_str(buf, "; Error: ");
@@ -2027,7 +2028,7 @@ const char *lisp_x_get_word_chars(void)
         return NULL;
 
     LispObject *value =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("*word-chars*")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "*word-chars*")));
     if (value && LISP_TYPE(value) == LISP_STRING)
         return LISP_STR_VAL(value);
     return NULL;
@@ -2041,7 +2042,7 @@ const char *lisp_x_get_prompt(void)
         return "> ";
     }
 
-    LispObject *value = env_lookup(env, LISP_SYM_VAL(lisp_intern("*prompt*")));
+    LispObject *value = env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "*prompt*")));
     if (value && LISP_TYPE(value) == LISP_STRING) {
         return LISP_STR_VAL(value);
     }
@@ -2058,7 +2059,7 @@ int lisp_x_get_color(const char *var_name, UiColor *out)
     if (!env || !var_name || !out)
         return -1;
 
-    LispObject *val = env_lookup(env, LISP_SYM_VAL(lisp_intern(var_name)));
+    LispObject *val = env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, var_name)));
     if (!val || LISP_TYPE(val) != LISP_CONS)
         return -1;
 
@@ -2106,7 +2107,7 @@ char **lisp_x_complete_prefix(const char *prefix)
 
     /* Look up completion-hook */
     LispObject *hook =
-        env_lookup(env, LISP_SYM_VAL(lisp_intern("completion-hook")));
+        env_lookup(env, LISP_SYM_VAL(lisp_intern(g_L, "completion-hook")));
     if (!lisp_is_callable(hook)) {
         mudlark_log(LOG_DEBUG, "completion", "hook not found or wrong type");
         return NULL;
@@ -2120,7 +2121,7 @@ char **lisp_x_complete_prefix(const char *prefix)
     volatile LispObject *call_expr = lisp_make_cons(hook, (LispObject *)args);
     LispObject *result = NULL;
 
-    if (lisp_try_eval((LispObject *)call_expr, env, &result) != LISP_OK) {
+    if (lisp_try_eval(g_L, (LispObject *)call_expr, env, &result) != LISP_OK) {
         log_lisp_signal("completion", result, "completion-hook");
         return NULL;
     }
@@ -2216,6 +2217,7 @@ void lisp_x_register_runtime(TuiRuntime *runtime)
  * direct call a frame of its own so a signal cannot unwind through C. */
 typedef struct
 {
+    Lisp *L;
     LispObject *args;
     Environment *env;
 } HookCall;
@@ -2223,7 +2225,7 @@ typedef struct
 static LispObject *call_run_hook_builtin(void *data)
 {
     HookCall *call = (HookCall *)data;
-    return builtin_run_hook(call->args, call->env);
+    return builtin_run_hook(call->L, call->args, call->env);
 }
 
 /* Dispatch F-key press to Lisp fkey-hook */
@@ -2233,12 +2235,13 @@ void lisp_x_call_fkey_hook(int fkey_num)
     if (!env)
         return;
 
+    Lisp *L = g_L;
     LispObject *args =
-        lisp_make_cons(lisp_intern("fkey-hook"),
+        lisp_make_cons(lisp_intern(L, "fkey-hook"),
                        lisp_make_cons(lisp_make_integer(fkey_num), NIL));
-    HookCall call = { args, env };
+    HookCall call = { L, args, env };
     LispObject *result = NULL;
-    if (lisp_try(call_run_hook_builtin, &call, &result) != LISP_OK) {
+    if (lisp_try(L, call_run_hook_builtin, &call, &result) != LISP_OK) {
         log_lisp_signal("hooks", result, "fkey-hook");
     }
 }

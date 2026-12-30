@@ -1,4 +1,4 @@
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; Standalone extract-words for testing (same logic as collect-words-from-text
 ;; but returns a list instead of calling add-word-to-store)

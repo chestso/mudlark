@@ -1,6 +1,6 @@
 #!/bin/sh
 # Test wrapper script for mudlark tests
-# Runs tests from the project root so (load "tests/...") and (load "lisp/...") work
+# Runs tests from the project root so (fs:load "tests/...") and (fs:load "lisp/...") work
 
 # Get the directory containing this script
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

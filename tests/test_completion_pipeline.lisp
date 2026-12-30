@@ -8,8 +8,8 @@
 ;;
 ;; Fix: Trie nodes are now (leaf . children-hash) cons cells. Leaf data is
 ;; stored in car (structurally separate), so no sentinel key is needed.
-(load "tests/test-helpers.lisp")
-(load "lisp/init.lisp")
+(fs:load "tests/test-helpers.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; ============================================================================
 ;; Regression: carrionfields.net banner — m<tab> must find "mourned"

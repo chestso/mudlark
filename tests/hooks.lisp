@@ -2,7 +2,7 @@
 ;; Tests add-hook, remove-hook, run-hook, and run-transform-hook backed
 ;; by the *hooks* hash table.
 
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; Reset hooks table for clean state
 (set! *hooks* (make-hash-table))

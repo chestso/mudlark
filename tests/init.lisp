@@ -1,11 +1,11 @@
 ;; tests/init.lisp - Tests for init.lisp helper functions
 ;; Tests visual-length, pad-string, repeat-string, and completion word store.
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; ============================================================================
 ;; Load init.lisp (this verifies it parses correctly)
 ;; ============================================================================
-(load "lisp/init.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; ============================================================================
 ;; Test: visual-length

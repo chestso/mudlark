@@ -1,7 +1,7 @@
 ;; Session management tests for mudlark
 ;; Tests session creation, switching, isolation, naming, and destruction.
 
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; ============================================================================
 ;; Test 1: Default session exists

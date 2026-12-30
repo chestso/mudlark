@@ -1,8 +1,8 @@
 ;; tests/spell-translator.lisp - Tests for spell translator
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; Load spell-translator (will use our mocks)
-(load "lisp/contrib/spell-translator.lisp")
+(fs:load "lisp/contrib/spell-translator.lisp")
 
 ;; ============================================================================
 ;; Character translation

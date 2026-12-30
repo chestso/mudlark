@@ -5,12 +5,12 @@
 ;; the loop: otherwise the unwind skips the merge at the end and every timer
 ;; is lost. One failing callback must also not stop the timers after it.
 
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; Deterministic clock: timers fire at exactly the scheduled millisecond.
 (defun current-time-ms () 1000)
 
-(load "lisp/init.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; Capture diagnostics instead of discarding them.
 (define *timer-log* '())

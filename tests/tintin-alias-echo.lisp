@@ -5,9 +5,9 @@
 ;; viewport — the user only saw their original input. After the fix,
 ;; alias-expansion leaves echo through terminal-echo even when consumed.
 
-(load "tests/test-helpers.lisp")
-(defmacro load-system-file (name) `(load (string-append "lisp/contrib/" ,name)))
-(load "lisp/contrib/tintin.lisp")
+(fs:load "tests/test-helpers.lisp")
+(defmacro load-system-file (name) `(fs:load (string-append "lisp/contrib/" ,name)))
+(fs:load "lisp/contrib/tintin.lisp")
 (set! *tintin-speedwalk-enabled* #f)
 
 ;; Capture terminal-echo calls

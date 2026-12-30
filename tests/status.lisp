@@ -1,7 +1,7 @@
 ;; Tests for status mode registry Lisp API (init.lisp)
 ;; Run with: ./tests/run-test.sh tests/status.lisp
 
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; ============================================================================
 ;; Override C builtin mocks with capturing versions for testing
@@ -16,7 +16,7 @@
 ;; ============================================================================
 ;; Load init.lisp to get Lisp-side status functions
 ;; ============================================================================
-(load "lisp/init.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; Helper to reset registry state between tests
 (defun reset-status-state ()

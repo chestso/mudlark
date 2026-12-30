@@ -1,7 +1,7 @@
 ;; tests/script-echo.lisp - Tests for script-echo styled banners
 ;; This test loads the actual init.lisp to test the real implementation.
 ;; Expected colors are the Dracula palette defined in init.lisp.
-(load "tests/test-helpers.lisp")
+(fs:load "tests/test-helpers.lisp")
 
 ;; ============================================================================
 ;; Override mocks with capturing/marker versions for this test
@@ -25,7 +25,7 @@
 ;; ============================================================================
 ;; Load actual init.lisp to test the real script-echo implementation
 ;; ============================================================================
-(load "lisp/init.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; ============================================================================
 ;; Test helpers

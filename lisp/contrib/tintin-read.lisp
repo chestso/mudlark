@@ -7,7 +7,7 @@
 ;; ============================================================================
 ;; Read entire file into a string using read-line
 (defun tintin-read-file-contents (filename)
-  (let ((file (open filename "r"))
+  (let ((file (fs:open filename "r"))
         (contents "")
         (first-line #t))
     (condition-case err
@@ -180,7 +180,7 @@
 (defun tintin-handle-read (args)
   (let ((filename (tintin-strip-braces (list-ref args 0))))
     ;; Expand ~/path if present
-    (set! filename (expand-path filename))
+    (set! filename (fs:expand filename))
     (if *tintin-reading-file*
       ;; Nested #read: just read, outermost caller shows summary
       (condition-case err (progn (tintin-read-file filename) "")

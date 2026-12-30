@@ -60,17 +60,19 @@ static int passed = 0;
 static void test_telnet_connect_with_fixnum_vars(void)
 {
     Environment *env = session_get_base_env();
+    Lisp *L = lisp_x_get_lisp();
     assert(env != NULL);
+    assert(L != NULL);
 
     /* Bind the same fixnum-valued vars init.lisp would set. Keep retries
      * and timeout small so a refused connect returns fast. They're still
      * fixnums — same bug surface. */
     LispObject *r1 = NULL;
     LispObject *r2 = NULL;
-    assert(lisp_try_eval_string("(defvar *connect-timeout* 0)", env, &r1) ==
+    assert(lisp_try_eval_string(L, "(defvar *connect-timeout* 0)", &r1) ==
            LISP_OK);
-    assert(lisp_try_eval_string("(defvar *connect-max-retries* 0)", env,
-                                &r2) == LISP_OK);
+    assert(lisp_try_eval_string(L, "(defvar *connect-max-retries* 0)", &r2) ==
+           LISP_OK);
     assert(r1 && LISP_TYPE(r1) != LISP_ERROR);
     assert(r2 && LISP_TYPE(r2) != LISP_ERROR);
 

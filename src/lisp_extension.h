@@ -58,6 +58,9 @@ void lisp_x_register_status_sink(struct TelnetAppModel *app);
 /* Get lisp environment (for accessing Lisp variables from C) */
 void *lisp_x_get_environment(void);
 
+/* Get the interpreter (shared across all sessions). */
+struct Lisp *lisp_x_get_lisp(void);
+
 /* Evaluate CODE in the current environment, from C, protected: a Lisp signal
  * is logged and returns NULL instead of unwinding through C.
  *

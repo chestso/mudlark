@@ -4,10 +4,10 @@
 ;; filter hook integration, # command dispatch, semicolon splitting,
 ;; and the alias expansion architecture (aliases return expanded text).
 
-(load "tests/test-helpers.lisp")
-(define tmpdir (or (getenv "TEMP") (getenv "TMPDIR") "/tmp"))
-(defmacro load-system-file (name) `(load (string-append "lisp/contrib/" ,name)))
-(load "lisp/contrib/tintin.lisp")
+(fs:load "tests/test-helpers.lisp")
+(define tmpdir (or (os:getenv "TEMP") (os:getenv "TMPDIR") "/tmp"))
+(defmacro load-system-file (name) `(fs:load (string-append "lisp/contrib/" ,name)))
+(fs:load "lisp/contrib/tintin.lisp")
 (set! *tintin-speedwalk-enabled* #f) ;; Disable speedwalk to avoid interference
 
 ;; Helper: collect terminal-echo output
@@ -594,11 +594,11 @@
 ;; single-row, own-terminator shape as the failure above.
 (reset-aliases)
 (let ((path (concat tmpdir "/mudlark-cli-read-test.tin")))
-  (let ((f (open path "w")))
+  (let ((f (fs:open path "w")))
     (write-line f "#alias {zz} {kill}")
     (close f))
   (tintin-cli-read-handler path)
-  (delete-file path)
+  (fs:delete path)
   (let ((msg (car (reverse *echoed*))))
     (assert-true (string? msg) "successful read echoes a summary")
     (assert-true (string-index msg "Read '") "summary names the file in quotes")

@@ -3,7 +3,7 @@
  * A Session holds a per-session hooks hash table and an optional telnet
  * connection. All Lisp evaluation uses the shared base environment; sessions
  * provide hook isolation (each session has its own set of registered hooks)
- * while sharing Lisp state with soft package boundaries.
+ * while sharing Lisp state in the shared user package.
  */
 
 #ifndef SESSION_H

@@ -62,8 +62,8 @@ format:
 	fi
 	@repl=""; lisp_fmt=""; \
 	if command -v ditty >/dev/null 2>&1; then repl=ditty; fi; \
-	for cand in "$$HOME/.local/share/ditty/lisp/lisp-fmt.lisp" \
-	            "$(top_srcdir)/../ditty/lisp/lisp-fmt.lisp"; do \
+	for cand in "$$HOME/.local/share/ditty/lisp/fmt.lisp" \
+	            "$(top_srcdir)/../ditty/lisp/fmt.lisp"; do \
 	    [ -f "$$cand" ] && { lisp_fmt="$$cand"; break; }; \
 	done; \
 	if [ -n "$$repl" ] && [ -n "$$lisp_fmt" ]; then \
@@ -71,7 +71,7 @@ format:
 	    find $(top_srcdir)/lisp -name '*.lisp' -print0 \
 	        | xargs -0 -r -n 1 "$$repl" "$$lisp_fmt" -- -i; \
 	else \
-	    echo "ditty or lisp-fmt.lisp not found - skipping Lisp formatting." >&2; \
+	    echo "ditty or fmt.lisp not found - skipping Lisp formatting." >&2; \
 	fi
 	@if command -v emacs >/dev/null 2>&1; then \
 	    echo "Formatting Elisp via emacs..."; \

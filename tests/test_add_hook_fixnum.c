@@ -66,10 +66,12 @@ static int passed = 0;
 static void test_add_hook_with_fixnum_priority(void)
 {
     Environment *env = session_get_base_env();
+    Lisp *L = lisp_x_get_lisp();
     assert(env != NULL);
+    assert(L != NULL);
 
     LispObject *result = NULL;
-    assert(lisp_try_eval_string("(add-hook 'h 'f 1)", env, &result) == LISP_OK);
+    assert(lisp_try_eval_string(L, "(add-hook 'h 'f 1)", &result) == LISP_OK);
     assert(result != NULL);
     assert(LISP_TYPE(result) != LISP_ERROR);
 }
@@ -79,9 +81,12 @@ static void test_add_hook_with_fixnum_priority(void)
 static void test_add_hook_with_bignum_priority(void)
 {
     Environment *env = session_get_base_env();
+    Lisp *L = lisp_x_get_lisp();
+    assert(env != NULL);
+    assert(L != NULL);
     LispObject *result = NULL;
-    assert(lisp_try_eval_string("(add-hook 'h2 'f2 100000000000)", env,
-                                &result) == LISP_OK);
+    assert(lisp_try_eval_string(L, "(add-hook 'h2 'f2 100000000000)", &result) ==
+           LISP_OK);
     assert(result != NULL);
     assert(LISP_TYPE(result) != LISP_ERROR);
 }
@@ -90,9 +95,11 @@ static void test_add_hook_with_bignum_priority(void)
 static void test_add_hook_two_args(void)
 {
     Environment *env = session_get_base_env();
+    Lisp *L = lisp_x_get_lisp();
+    assert(env != NULL);
+    assert(L != NULL);
     LispObject *result = NULL;
-    assert(lisp_try_eval_string("(add-hook 'h3 'f3)", env, &result) ==
-           LISP_OK);
+    assert(lisp_try_eval_string(L, "(add-hook 'h3 'f3)", &result) == LISP_OK);
     assert(result != NULL);
     assert(LISP_TYPE(result) != LISP_ERROR);
 }
@@ -102,9 +109,12 @@ static void test_add_hook_two_args(void)
 static void test_add_hook_rejects_non_integer_priority(void)
 {
     Environment *env = session_get_base_env();
+    Lisp *L = lisp_x_get_lisp();
+    assert(env != NULL);
+    assert(L != NULL);
     LispObject *result = NULL;
-    assert(lisp_try_eval_string("(add-hook 'h4 'f4 \"high\")", env,
-                                &result) == LISP_SIGNALED);
+    assert(lisp_try_eval_string(L, "(add-hook 'h4 'f4 \"high\")", &result) ==
+           LISP_SIGNALED);
     assert(result != NULL);
     assert(LISP_TYPE(result) == LISP_ERROR);
 }

@@ -1,6 +1,6 @@
 ;; tests/bench-completion.lisp - Benchmark tab completion performance
-(load "tests/test-helpers.lisp")
-(load "lisp/init.lisp")
+(fs:load "tests/test-helpers.lisp")
+(fs:load "lisp/init.lisp")
 
 ;; Alias for convenience
 (defun reset-store (capacity) (reset-completion-store capacity))

@@ -1,5 +1,5 @@
 ;; tests/tintin-colors.lisp - Tests for color parsing system
-(load "tests/test-loader.lisp")
+(fs:load "tests/test-loader.lisp")
 
 ;; ============================================================================
 ;; tintin-expand-rgb

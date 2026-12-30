@@ -1,5 +1,5 @@
 ;; tests/tintin-parsing.lisp - Tests for argument and command parsing
-(load "tests/test-loader.lisp")
+(fs:load "tests/test-loader.lisp")
 
 ;; ============================================================================
 ;; tintin-split-commands - basic splitting
