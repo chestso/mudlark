@@ -36,7 +36,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: chestso/ditty
-          ref: v0.17.0
+          ref: v0.18.0
           path: ditty
           fetch-depth: 0
 
@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: chestso/nacre
-          ref: v0.17.0
+          ref: v0.18.0
           path: nacre
           fetch-depth: 0
 

@@ -104,6 +104,10 @@ dnl Check for nacre
 dnl nacre's runtime API is not stable across releases (the I/O-source seam,
 dnl TuiColor carriers, the textinput geometry reset), so the floor is the
 dnl release this tree compiles against — again matched by the CI pin.
+dnl 0.18.0 is the floor: inline components stay inside the terminal width
+dnl (TuiListPopup clips its title and note rows, TuiStatusLine hard-trims on a
+dnl grapheme boundary) and tui_transcript_view() returns the number of rows it
+dnl emitted.
 dnl 0.17.0 is the floor: 0.16.0 deleted tui_runtime_wakeup (a loop callback's
 dnl post or model change is drained and painted in its own iteration) and
 dnl 0.14.0 deleted TuiView.alt_screen (render_mode owns the screen buffer).
@@ -125,7 +129,7 @@ dnl entered before the first paint. 0.11.5 adds the kitty width rule, which
 dnl TERM=xterm-kitty now installs by itself, so a variation selector measures
 dnl against the codepoint it follows and server text paints the width kitty
 dnl draws.
-PKG_CHECK_MODULES([NACRE], [nacre >= 0.17.0])
+PKG_CHECK_MODULES([NACRE], [nacre >= 0.18.0])
 
 dnl Platform-specific socket libraries
 case "$host_os" in
