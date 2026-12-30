@@ -180,11 +180,20 @@ done <<EOF
 $MAIN_DEPS
 EOF
 
+# install_name_tool warns whenever it edits a signed Mach-O. Homebrew ships
+# signed dylibs, and the bundle is ad-hoc signed again after relocation, so
+# drop the build-host signature before editing to keep CI output clean.
+drop_signature() {
+	local binary="$1"
+	codesign --remove-signature "$binary" 2>/dev/null || true
+}
+
 # Bind every non-system edge to this bundle, including transitive edges.
 # Explicit loader paths cannot accidentally prefer an installed Homebrew lib.
 relocate_macho() {
 	local binary="$1" relative_dir="$2"
 	local deps dep commands rpaths rpath
+	drop_signature "$binary"
 	deps=$(macho_dependencies "$binary")
 	while IFS= read -r dep; do
 		case "$dep" in
